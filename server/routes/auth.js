@@ -23,8 +23,12 @@ router.post(
   '/login',
   authLimiter,
   [
-    body('email').trim().notEmpty().withMessage('Email is required.').isEmail().withMessage('Please enter a valid email address.').normalizeEmail(),
-    body('password').notEmpty().withMessage('Password is required.').isLength({ min: 8 }).withMessage('Password must be at least 8 characters.'),
+    body('email')
+      .trim()
+      .notEmpty().withMessage('Email is required.')
+      .isEmail().withMessage('Please enter a valid email address.')
+      .toLowerCase(),
+    body('password').notEmpty().withMessage('Password is required.'),
     body('rememberMe').optional().isBoolean().withMessage('Invalid rememberMe flag.'),
   ],
   handleValidation,

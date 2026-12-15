@@ -9,6 +9,7 @@ import {
   CSRF_COOKIE_NAME,
   clearAuthCookies,
   generateCsrfToken,
+  getCookieBaseOptions,
   isAllowedOrigin,
   setAuthCookies,
 } from '../middleware/csrf.js';
@@ -123,6 +124,7 @@ export const login = asyncHandler(async (req, res) => {
     csrfToken,
     rememberMe,
     maxAgeMs: ttlMs,
+    req,
   });
 
   await recordAudit({
@@ -160,7 +162,7 @@ export const logout = asyncHandler(async (req, res) => {
     summary:  'Signed out of admin dashboard',
   });
 
-  clearAuthCookies(res);
+  clearAuthCookies(res, req);
 
   res.json({
     success: true,
@@ -174,13 +176,7 @@ export const getMe = asyncHandler(async (req, res) => {
 
   if (!csrfToken) {
     csrfToken = generateCsrfToken();
-    const isProd = process.env.NODE_ENV === 'production';
-    res.cookie(CSRF_COOKIE_NAME, csrfToken, {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: isProd ? 'none' : 'lax',
-      path: '/',
-    });
+    res.cookie(CSRF_COOKIE_NAME, csrfToken, getCookieBaseOptions(req));
   }
 
   res.json({

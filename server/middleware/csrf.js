@@ -5,12 +5,29 @@ export const CSRF_COOKIE_NAME = 'portfolio_csrf_token';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-function getCookieBaseOptions() {
-  const isProd = process.env.NODE_ENV === 'production';
+export function getAllowedOrigins() {
+  const envOrigins = (process.env.CLIENT_URL || '')
+    .split(',')
+    .map((o) => o.trim().replace(/\/$/, ''))
+    .filter(Boolean);
+
+  const devOrigins = process.env.NODE_ENV === 'production'
+    ? []
+    : ['http://localhost:5173', 'http://127.0.0.1:5173'];
+
+  return Array.from(new Set([...envOrigins, ...devOrigins]));
+}
+
+export function getCookieBaseOptions(req = null) {
+  const isHttps =
+    process.env.NODE_ENV === 'production' ||
+    Boolean(req?.secure) ||
+    req?.headers?.['x-forwarded-proto'] === 'https';
+
   return {
     httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? 'none' : 'lax',
+    secure: isHttps,
+    sameSite: isHttps ? 'none' : 'lax',
     path: '/',
   };
 }
@@ -19,8 +36,8 @@ export function generateCsrfToken() {
   return crypto.randomBytes(32).toString('hex');
 }
 
-export function setAuthCookies(res, { token, csrfToken, rememberMe, maxAgeMs }) {
-  const base = getCookieBaseOptions();
+export function setAuthCookies(res, { token, csrfToken, rememberMe, maxAgeMs, req = null }) {
+  const base = getCookieBaseOptions(req);
 
   res.cookie(AUTH_COOKIE_NAME, token, {
     ...base,
@@ -33,8 +50,8 @@ export function setAuthCookies(res, { token, csrfToken, rememberMe, maxAgeMs }) 
   });
 }
 
-export function clearAuthCookies(res) {
-  const base = getCookieBaseOptions();
+export function clearAuthCookies(res, req = null) {
+  const base = getCookieBaseOptions(req);
   res.clearCookie(AUTH_COOKIE_NAME, base);
   res.clearCookie(CSRF_COOKIE_NAME, base);
 }
@@ -56,14 +73,8 @@ function tokensEqual(a, b) {
 export function isAllowedOrigin(req) {
   const origin = req.headers.origin;
   if (!origin) return true; // Non-browser clients or same-origin without Origin header
-
-  const allowed = [
-    process.env.CLIENT_URL,
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-  ].filter(Boolean);
-
-  return allowed.some((url) => origin === url.replace(/\/$/, ''));
+  const normalized = origin.replace(/\/$/, '');
+  return getAllowedOrigins().includes(normalized);
 }
 
 /**

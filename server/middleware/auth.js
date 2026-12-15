@@ -24,7 +24,7 @@ export async function requireAuth(req, res, next) {
   try {
     decoded = jwt.verify(token, secret);
   } catch (err) {
-    clearAuthCookies(res);
+    clearAuthCookies(res, req);
     if (err.name === 'TokenExpiredError') {
       return res.status(401).json({ success: false, error: 'Session expired. Please sign in again.' });
     }
@@ -32,7 +32,7 @@ export async function requireAuth(req, res, next) {
   }
 
   if (!decoded?.id || !decoded?.jti) {
-    clearAuthCookies(res);
+    clearAuthCookies(res, req);
     return res.status(401).json({ success: false, error: 'Invalid authentication session.' });
   }
 
@@ -43,22 +43,22 @@ export async function requireAuth(req, res, next) {
     ]);
 
     if (!session || !session.isValid()) {
-      clearAuthCookies(res);
+      clearAuthCookies(res, req);
       return res.status(401).json({ success: false, error: 'Session expired or revoked. Please sign in again.' });
     }
 
     if (!admin) {
-      clearAuthCookies(res);
+      clearAuthCookies(res, req);
       return res.status(401).json({ success: false, error: 'Account not found.' });
     }
 
     if (!admin.isActive || admin.role !== 'admin') {
-      clearAuthCookies(res);
+      clearAuthCookies(res, req);
       return res.status(403).json({ success: false, error: 'Access forbidden. Administrator privileges required.' });
     }
 
     if (admin.tokenVersion !== decoded.tokenVersion) {
-      clearAuthCookies(res);
+      clearAuthCookies(res, req);
       return res.status(401).json({ success: false, error: 'Session invalidated. Please sign in again.' });
     }
 

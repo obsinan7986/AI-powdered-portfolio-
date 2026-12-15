@@ -12,6 +12,8 @@ import 'dotenv/config';
 import { connectDB } from './config/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { parseCookies } from './middleware/cookies.js';
+import { getAllowedOrigins } from './middleware/csrf.js';
+import { ensureInitialAdmin } from './utils/initAdmin.js';
 import { verifyEmailConnection } from './utils/email.js';
 
 // Routes
@@ -33,9 +35,15 @@ app.set('trust proxy', 1);
 /* ---- Security Middleware ---- */
 app.use(helmet());
 
+const allowedOrigins = getAllowedOrigins();
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin.replace(/\/$/, ''))) {
+        return callback(null, true);
+      }
+      return callback(new Error('Origin not allowed by CORS'));
+    },
     credentials: true,
   })
 );
@@ -91,6 +99,7 @@ app.use(errorHandler);
 /* ---- Start Server ---- */
 async function start() {
   await connectDB();
+  await ensureInitialAdmin();
 
   if (process.env.NODE_ENV !== 'production') {
     await verifyEmailConnection();
