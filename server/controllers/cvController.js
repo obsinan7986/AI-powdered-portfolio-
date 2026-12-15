@@ -173,6 +173,7 @@ export const uploadCv = asyncHandler(async (req, res) => {
 
   const isReplacement = Boolean(existingActive);
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'cv',
     action:   isReplacement ? 'CV_REPLACE' : 'CV_UPLOAD',
@@ -269,6 +270,7 @@ export const deleteCv = asyncHandler(async (req, res) => {
   if (!cv) return res.status(404).json({ success: false, error: 'CV record not found.' });
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'cv',
     action:   'CV_DELETE',

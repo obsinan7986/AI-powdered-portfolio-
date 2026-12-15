@@ -29,6 +29,7 @@ import profileRouter      from './routes/profile.js';
 import mediaRouter        from './routes/media.js';
 import educationRouter    from './routes/education.js';
 import certificatesRouter from './routes/certificates.js';
+import settingsRouter     from './routes/settings.js';
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
@@ -90,6 +91,7 @@ app.use('/api/skills',      skillsRouter);
 app.use('/api/contact',      contactRouter);
 app.use('/api/cv',           cvRouter);
 app.use('/api/cv-download',  cvRouter);
+app.use('/api/settings',     settingsRouter);
 app.use('/api/auth',         authRouter);
 app.use('/api/admin',       adminRouter);
 app.use('/api/chat',        chatRouter);

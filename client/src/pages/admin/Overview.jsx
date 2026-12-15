@@ -380,7 +380,9 @@ export default function Overview() {
                 <History className="w-3.5 h-3.5 text-[#1e3a8a]" aria-hidden="true" />
                 Audit events are persisted in MongoDB (<code className="text-slate-700">AuditLog</code>)
               </span>
-              <span>Full Audit Logs UI coming in a later part</span>
+              <Link to="/admin/audit-logs" className="font-semibold text-[#1e3a8a] hover:underline">
+                View Full Audit Logs →
+              </Link>
             </div>
           </section>
         </div>

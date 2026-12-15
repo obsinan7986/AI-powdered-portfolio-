@@ -62,14 +62,44 @@ export const login = asyncHandler(async (req, res) => {
   if (!admin) {
     // Constant-time dummy compare to mitigate user-enumeration timing attacks
     await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
+    await recordAudit({
+      req,
+      actorName:  'Unknown Visitor',
+      actorEmail: email,
+      category:   'auth',
+      action:     'LOGIN_FAILED',
+      entity:     'Admin',
+      summary:    'Failed login attempt (unrecognized account)',
+      result:     'failure',
+    });
     return res.status(401).json({ success: false, error: 'Invalid email or password.' });
   }
 
   if (!admin.isActive || admin.role !== 'admin') {
+    await recordAudit({
+      req,
+      admin,
+      category: 'auth',
+      action:   'LOGIN_FAILED',
+      entity:   'Admin',
+      entityId: admin._id,
+      summary:  'Failed login attempt (disabled account)',
+      result:   'failure',
+    });
     return res.status(403).json({ success: false, error: 'Administrator account is disabled.' });
   }
 
   if (admin.isLocked()) {
+    await recordAudit({
+      req,
+      admin,
+      category: 'auth',
+      action:   'LOGIN_FAILED',
+      entity:   'Admin',
+      entityId: admin._id,
+      summary:  'Blocked login attempt while account temporarily locked',
+      result:   'failure',
+    });
     return res.status(429).json({
       success: false,
       error: 'Too many failed login attempts. Your account is temporarily locked. Please try again later.',
@@ -83,6 +113,19 @@ export const login = asyncHandler(async (req, res) => {
       admin.lockUntil = new Date(Date.now() + LOCK_DURATION_MS);
     }
     await admin.save();
+
+    await recordAudit({
+      req,
+      admin,
+      category: 'auth',
+      action:   'LOGIN_FAILED',
+      entity:   'Admin',
+      entityId: admin._id,
+      summary:  admin.isLocked()
+        ? 'Failed login attempt — account temporarily locked after 5 failures'
+        : `Failed login attempt (${admin.failedLoginAttempts}/5)`,
+      result:   'failure',
+    });
 
     if (admin.isLocked()) {
       return res.status(429).json({
@@ -129,12 +172,14 @@ export const login = asyncHandler(async (req, res) => {
   });
 
   await recordAudit({
+    req,
     admin,
     category: 'auth',
-    action:   'ADMIN_LOGIN',
+    action:   'LOGIN_SUCCESS',
     entity:   'AdminSession',
     entityId: tokenId,
     summary:  `Signed in to admin dashboard${rememberMe ? ' (7-day session)' : ''}`,
+    result:   'success',
   });
 
   res.json({
@@ -155,12 +200,14 @@ export const logout = asyncHandler(async (req, res) => {
   }
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'auth',
     action:   'ADMIN_LOGOUT',
     entity:   'AdminSession',
     entityId: req.session?.tokenId || '',
     summary:  'Signed out of admin dashboard',
+    result:   'success',
   });
 
   clearAuthCookies(res, req);

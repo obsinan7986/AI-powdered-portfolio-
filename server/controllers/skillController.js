@@ -47,6 +47,7 @@ export const createSkill = asyncHandler(async (req, res) => {
   const skill = await Skill.create(pickSkillFields(req.body));
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'skill',
     action:   'SKILL_CREATE',
@@ -67,6 +68,7 @@ export const updateSkill = asyncHandler(async (req, res) => {
   if (!skill) return res.status(404).json({ success: false, error: 'Skill not found.' });
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'skill',
     action:   'SKILL_UPDATE',
@@ -112,6 +114,7 @@ export const deleteSkill = asyncHandler(async (req, res) => {
   if (!skill) return res.status(404).json({ success: false, error: 'Skill not found.' });
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'skill',
     action:   'SKILL_DELETE',

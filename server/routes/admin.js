@@ -48,6 +48,29 @@ import {
   getAdminCvFile,
   deleteCv,
 } from '../controllers/cvController.js';
+import {
+  getAdminSettings,
+  updateAdminSettings,
+} from '../controllers/settingsController.js';
+import {
+  getSecurityOverview,
+  changePassword,
+  revokeSession,
+  revokeOtherSessions,
+} from '../controllers/securityController.js';
+import {
+  getAuditLogs,
+  exportAuditLogsCsv,
+  rejectAuditMutation,
+  getActivityLogs,
+  getSystemLogs,
+} from '../controllers/logsController.js';
+import {
+  getBackupOverview,
+  createBackup,
+  downloadBackup,
+  runMaintenancePrune,
+} from '../controllers/backupController.js';
 import { getStats, getOverview } from '../controllers/statsController.js';
 import {
   getAdminProfile,
@@ -346,5 +369,66 @@ router.delete(
   handleValidation,
   deleteCertificate
 );
+
+/* ---------- GENERAL SETTINGS ---------- */
+router.get('/settings', getAdminSettings);
+router.put(
+  '/settings',
+  [
+    body('adminAccount.name').optional().trim().notEmpty().isLength({ max: 100 }),
+    body('adminAccount.email').optional().trim().isEmail().withMessage('Enter a valid administrator email.').toLowerCase(),
+    body('portfolioContact.email').optional().trim().isEmail().withMessage('Enter a valid portfolio email.').toLowerCase(),
+    body('portfolioContact.githubUrl').optional().trim().custom(isSafeUrlOrPath).withMessage('Invalid GitHub URL.'),
+    body('portfolioContact.linkedinUrl').optional().trim().custom(isSafeUrlOrPath).withMessage('Invalid LinkedIn URL.'),
+    body('portfolioContact.telegramUrl').optional().trim().custom(isSafeUrlOrPath).withMessage('Invalid Telegram URL.'),
+  ],
+  handleValidation,
+  updateAdminSettings
+);
+
+/* ---------- SECURITY MANAGEMENT ---------- */
+router.get('/security/overview', getSecurityOverview);
+router.post(
+  '/security/change-password',
+  [
+    body('currentPassword').notEmpty().withMessage('Current password is required.'),
+    body('newPassword').notEmpty().withMessage('New password is required.'),
+    body('confirmPassword').notEmpty().withMessage('Please confirm your new password.'),
+  ],
+  handleValidation,
+  changePassword
+);
+router.post('/security/sessions/revoke-others', revokeOtherSessions);
+router.delete(
+  '/security/sessions/:id',
+  [param('id').isMongoId().withMessage('Invalid session ID.')],
+  handleValidation,
+  revokeSession
+);
+
+/* ---------- AUDIT, ACTIVITY & SYSTEM LOGS ---------- */
+router.get('/audit-logs', getAuditLogs);
+router.get('/audit-logs/export', exportAuditLogsCsv);
+// Enforce append-only immutability on audit logs
+router.put('/audit-logs', rejectAuditMutation);
+router.patch('/audit-logs', rejectAuditMutation);
+router.delete('/audit-logs', rejectAuditMutation);
+router.put('/audit-logs/:id', rejectAuditMutation);
+router.patch('/audit-logs/:id', rejectAuditMutation);
+router.delete('/audit-logs/:id', rejectAuditMutation);
+
+router.get('/activity-logs', getActivityLogs);
+router.get('/system-logs', getSystemLogs);
+
+/* ---------- BACKUP & MAINTENANCE ---------- */
+router.get('/backup', getBackupOverview);
+router.post('/backup/create', createBackup);
+router.get(
+  '/backup/:id/download',
+  [param('id').isMongoId().withMessage('Invalid backup ID.')],
+  handleValidation,
+  downloadBackup
+);
+router.post('/backup/maintenance/prune', runMaintenancePrune);
 
 export default router;

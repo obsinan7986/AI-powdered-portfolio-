@@ -4,6 +4,7 @@
  */
 
 import mongoose from 'mongoose';
+import { recordSystemLog } from '../utils/systemLog.js';
 
 export async function connectDB() {
   const uri = process.env.MONGODB_URI;
@@ -27,4 +28,12 @@ mongoose.connection.on('disconnected', () => {
   if (process.env.NODE_ENV !== 'production') {
     console.warn('⚠️  MongoDB disconnected');
   }
+});
+
+mongoose.connection.on('error', (err) => {
+  recordSystemLog({
+    level:   'error',
+    source:  'database',
+    message: `MongoDB connection error: ${err?.message || 'Unknown error'}`,
+  });
 });

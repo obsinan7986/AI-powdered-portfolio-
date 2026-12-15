@@ -1,13 +1,23 @@
 /**
  * Layout
- * Wraps all pages with Navbar + Footer + skip-to-content link.
+ * Wraps public pages with Navbar + Footer + skip-to-content link + conditional ChatWidget.
  */
 
+import { useEffect, useState } from 'react';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import ChatWidget from '../ui/ChatWidget';
+import { fetchPublicSettings } from '../../services/portfolioService';
 
 export default function Layout({ children }) {
+  const [aiEnabled, setAiEnabled] = useState(true);
+
+  useEffect(() => {
+    fetchPublicSettings().then(({ data }) => {
+      if (data) setAiEnabled(data.aiChatEnabled !== false && !data.maintenanceMode);
+    });
+  }, []);
+
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <a
@@ -25,7 +35,7 @@ export default function Layout({ children }) {
       </main>
 
       <Footer />
-      <ChatWidget />
+      {aiEnabled && <ChatWidget />}
     </div>
   );
 }

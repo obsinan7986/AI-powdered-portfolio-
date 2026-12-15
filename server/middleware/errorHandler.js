@@ -6,8 +6,20 @@
  * an async wrapper and land here.
  */
 
+import { recordSystemLog } from '../utils/systemLog.js';
+
 export function errorHandler(err, req, res, _next) {
   console.error(`[${new Date().toISOString()}] ${req.method} ${req.path} — ${err.message}`);
+
+  const status = err.status || err.statusCode || 500;
+  recordSystemLog({
+    level:      status >= 500 ? 'error' : 'warn',
+    source:     'api',
+    message:    err.message || 'Unhandled API error',
+    method:     req.method,
+    path:       req.originalUrl || req.path,
+    statusCode: status,
+  });
 
   // Mongoose validation error
   if (err.name === 'ValidationError') {
@@ -29,13 +41,13 @@ export function errorHandler(err, req, res, _next) {
     return res.status(400).json({ success: false, error: 'Invalid ID format.' });
   }
 
-  const status  = err.status  || err.statusCode || 500;
+  const statusCode = err.status || err.statusCode || 500;
   const message =
-    process.env.NODE_ENV === 'production' && status === 500
+    process.env.NODE_ENV === 'production' && statusCode === 500
       ? 'An internal server error occurred.'
       : err.message || 'Something went wrong.';
 
-  res.status(status).json({ success: false, error: message });
+  res.status(statusCode).json({ success: false, error: message });
 }
 
 /**

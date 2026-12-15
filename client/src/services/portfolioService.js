@@ -9,6 +9,7 @@ import fallback from '../data/fallback.json';
 let profilePromise = null;
 let educationPromise = null;
 let cvPromise = null;
+let publicSettingsPromise = null;
 
 async function safeFetch(apiFn, fallbackData) {
   try {
@@ -58,6 +59,32 @@ export const fetchActiveCv = () => {
     });
   }
   return cvPromise;
+};
+
+const DEFAULT_PUBLIC_SETTINGS = {
+  publicCvEnabled: true,
+  cvButtonLabel: 'Download CV',
+  maintenanceMode: false,
+  maintenanceMessage: 'Portfolio is currently undergoing scheduled maintenance.',
+  showServices: true,
+  showTestimonials: true,
+  showCertifications: true,
+  aiChatEnabled: true,
+  defaultTheme: 'dark',
+  defaultAccent: 'blue',
+  seoTitle: 'Obsa Tesfaye Demesa | Full-Stack Developer (MERN)',
+  seoDescription: 'Full-Stack Developer (MERN) and 4th-year Computer Science student at Haramaya University. Building scalable web applications with React, Node.js, Express, and MongoDB.',
+};
+
+export const fetchPublicSettings = () => {
+  if (!publicSettingsPromise) {
+    publicSettingsPromise = safeFetch(() => api.get('/settings/public'), DEFAULT_PUBLIC_SETTINGS).finally(() => {
+      setTimeout(() => {
+        publicSettingsPromise = null;
+      }, 5000);
+    });
+  }
+  return publicSettingsPromise;
 };
 
 export const fetchCertificates = ()       => safeFetch(() => api.get('/certificates'), fallback.certificates);

@@ -21,9 +21,12 @@ const AdminProfile      = lazy(() => import('./pages/admin/ProfileManager'));
 const AdminEducation    = lazy(() => import('./pages/admin/EducationManager'));
 const AdminCertificates = lazy(() => import('./pages/admin/CertificatesManager'));
 const AdminCv           = lazy(() => import('./pages/admin/CvManager'));
-const SettingsPlaceholder = lazy(() =>
-  import('./pages/admin/PlannedPages').then((m) => ({ default: m.SettingsPlaceholder }))
-);
+const AdminSettings     = lazy(() => import('./pages/admin/SettingsManager'));
+const AdminSecurity     = lazy(() => import('./pages/admin/SecurityManager'));
+const AdminAuditLogs    = lazy(() => import('./pages/admin/AuditLogs'));
+const AdminActivityLogs = lazy(() => import('./pages/admin/ActivityLogs'));
+const AdminSystemLogs   = lazy(() => import('./pages/admin/SystemLogs'));
+const AdminBackup       = lazy(() => import('./pages/admin/BackupManager'));
 
 function PageLoader() {
   return (
@@ -71,7 +74,12 @@ export default function App() {
                   <Route path="certificates" element={<AdminCertificates />} />
                   <Route path="cv" element={<AdminCv />} />
                   <Route path="messages" element={<AdminMessages />} />
-                  <Route path="settings" element={<SettingsPlaceholder />} />
+                  <Route path="settings" element={<AdminSettings />} />
+                  <Route path="security" element={<AdminSecurity />} />
+                  <Route path="audit-logs" element={<AdminAuditLogs />} />
+                  <Route path="activity-logs" element={<AdminActivityLogs />} />
+                  <Route path="system-logs" element={<AdminSystemLogs />} />
+                  <Route path="backup" element={<AdminBackup />} />
                 </Route>
 
                 <Route path="*" element={<NotFound />} />

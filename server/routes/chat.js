@@ -5,6 +5,7 @@ import { handleValidation } from '../middleware/validate.js';
 import { asyncHandler }     from '../middleware/errorHandler.js';
 import { chat }             from '../utils/ai.js';
 import Stats                from '../models/Stats.js';
+import SiteSettings         from '../models/SiteSettings.js';
 
 const router = Router();
 
@@ -30,6 +31,15 @@ router.post(
   ],
   handleValidation,
   asyncHandler(async (req, res) => {
+    const settings = await SiteSettings.getGlobal().catch(() => ({ aiChatEnabled: true }));
+    if (settings.aiChatEnabled === false) {
+      return res.status(503).json({
+        success: false,
+        error: 'The AI assistant is currently disabled.',
+        code: 'AI_DISABLED',
+      });
+    }
+
     const { message, history = [] } = req.body;
     const trimmedHistory = history.slice(-6);
 

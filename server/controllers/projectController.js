@@ -69,6 +69,7 @@ export const createProject = asyncHandler(async (req, res) => {
   const project = await Project.create(pickProjectFields(req.body));
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'project',
     action:   'PROJECT_CREATE',
@@ -90,6 +91,7 @@ export const updateProject = asyncHandler(async (req, res) => {
   await project.save();
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'project',
     action:   'PROJECT_UPDATE',
@@ -135,6 +137,7 @@ export const deleteProject = asyncHandler(async (req, res) => {
   if (!project) return res.status(404).json({ success: false, error: 'Project not found.' });
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'project',
     action:   'PROJECT_DELETE',

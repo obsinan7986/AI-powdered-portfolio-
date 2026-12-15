@@ -30,5 +30,8 @@ Thumbs.db
 .vscode/
 .idea/
 
+# Backups — NEVER commit database backups
+server/backups/
+
 # Misc
 *.local

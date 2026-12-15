@@ -1,5 +1,6 @@
 import Message from '../models/Message.js';
 import Stats   from '../models/Stats.js';
+import SiteSettings from '../models/SiteSettings.js';
 import { asyncHandler }    from '../middleware/errorHandler.js';
 import { sendContactEmail } from '../utils/email.js';
 import { recordAudit } from '../utils/audit.js';
@@ -66,7 +67,10 @@ export const submitContact = asyncHandler(async (req, res) => {
 
   await Stats.increment('contactForms', 1).catch(() => {});
 
-  const emailResult = await sendContactEmail({ name, email, subject, message });
+  const settings = await SiteSettings.getGlobal().catch(() => ({ emailNotificationsEnabled: true }));
+  const emailResult = settings.emailNotificationsEnabled !== false
+    ? await sendContactEmail({ name, email, subject, message })
+    : { sent: false };
 
   res.status(201).json({
     success: true,
@@ -178,6 +182,7 @@ export const updateMessageStatus = asyncHandler(async (req, res) => {
   await msg.save();
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'message',
     action:   'MESSAGE_STATUS_UPDATE',
@@ -195,6 +200,7 @@ export const deleteMessage = asyncHandler(async (req, res) => {
   if (!msg) return res.status(404).json({ success: false, error: 'Message not found.' });
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'message',
     action:   'MESSAGE_DELETE',

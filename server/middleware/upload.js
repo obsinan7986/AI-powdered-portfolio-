@@ -1,4 +1,5 @@
 import multer from 'multer';
+import { recordSystemLog } from '../utils/systemLog.js';
 
 const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const ALLOWED_CERT_MIMES  = new Set(['image/jpeg', 'image/png', 'application/pdf']);
@@ -91,10 +92,21 @@ export function isValidCertificateMagicBytes(buffer, mimeType) {
 export function uploadSingleImage(req, res, next) {
   imageUploader.single('image')(req, res, (err) => {
     if (!err) return next();
-    if (err.code === 'LIMIT_FILE_SIZE') {
-      return res.status(400).json({ success: false, error: 'Image file must be 5 MB or smaller.' });
-    }
-    return res.status(err.status || 400).json({ success: false, error: err.message || 'Invalid image upload.' });
+    const message = err.code === 'LIMIT_FILE_SIZE'
+      ? 'Image file must be 5 MB or smaller.'
+      : (err.message || 'Invalid image upload.');
+    recordSystemLog({
+      level:      'warn',
+      source:     'upload',
+      message,
+      method:     req.method,
+      path:       req.originalUrl || req.path,
+      statusCode: 400,
+    });
+    return res.status(err.code === 'LIMIT_FILE_SIZE' ? 400 : (err.status || 400)).json({
+      success: false,
+      error: message,
+    });
   });
 }
 
@@ -104,10 +116,21 @@ export function uploadSingleImage(req, res, next) {
 export function uploadCertificateFile(req, res, next) {
   certUploader.single('file')(req, res, (err) => {
     if (!err) return next();
-    if (err.code === 'LIMIT_FILE_SIZE') {
-      return res.status(400).json({ success: false, error: 'Certificate file must be 10 MB or smaller.' });
-    }
-    return res.status(err.status || 400).json({ success: false, error: err.message || 'Invalid certificate file.' });
+    const message = err.code === 'LIMIT_FILE_SIZE'
+      ? 'Certificate file must be 10 MB or smaller.'
+      : (err.message || 'Invalid certificate file.');
+    recordSystemLog({
+      level:      'warn',
+      source:     'upload',
+      message,
+      method:     req.method,
+      path:       req.originalUrl || req.path,
+      statusCode: 400,
+    });
+    return res.status(err.code === 'LIMIT_FILE_SIZE' ? 400 : (err.status || 400)).json({
+      success: false,
+      error: message,
+    });
   });
 }
 
@@ -117,9 +140,20 @@ export function uploadCertificateFile(req, res, next) {
 export function uploadCvPdf(req, res, next) {
   cvUploader.single('cv')(req, res, (err) => {
     if (!err) return next();
-    if (err.code === 'LIMIT_FILE_SIZE') {
-      return res.status(400).json({ success: false, error: 'CV PDF must be 10 MB or smaller.' });
-    }
-    return res.status(err.status || 400).json({ success: false, error: err.message || 'Invalid CV upload.' });
+    const message = err.code === 'LIMIT_FILE_SIZE'
+      ? 'CV PDF must be 10 MB or smaller.'
+      : (err.message || 'Invalid CV upload.');
+    recordSystemLog({
+      level:      'warn',
+      source:     'upload',
+      message,
+      method:     req.method,
+      path:       req.originalUrl || req.path,
+      statusCode: 400,
+    });
+    return res.status(err.code === 'LIMIT_FILE_SIZE' ? 400 : (err.status || 400)).json({
+      success: false,
+      error: message,
+    });
   });
 }

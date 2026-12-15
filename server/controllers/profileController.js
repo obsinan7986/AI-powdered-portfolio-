@@ -65,6 +65,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
   );
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'profile',
     action:   'PROFILE_UPDATE',
@@ -111,6 +112,7 @@ export const uploadProfilePhoto = asyncHandler(async (req, res) => {
   );
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'profile',
     action:   'PROFILE_PHOTO_UPDATE',
