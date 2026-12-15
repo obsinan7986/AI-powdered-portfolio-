@@ -17,9 +17,7 @@ const AdminProjects  = lazy(() => import('./pages/admin/ProjectsManager'));
 const AdminSkills    = lazy(() => import('./pages/admin/SkillsManager'));
 const AdminMessages  = lazy(() => import('./pages/admin/MessagesManager'));
 
-const ProfilePlaceholder = lazy(() =>
-  import('./pages/admin/PlannedPages').then((m) => ({ default: m.ProfilePlaceholder }))
-);
+const AdminProfile   = lazy(() => import('./pages/admin/ProfileManager'));
 const EducationPlaceholder = lazy(() =>
   import('./pages/admin/PlannedPages').then((m) => ({ default: m.EducationPlaceholder }))
 );
@@ -72,7 +70,7 @@ export default function App() {
                 >
                   <Route index element={<Navigate to="/admin/dashboard" replace />} />
                   <Route path="dashboard" element={<AdminOverview />} />
-                  <Route path="profile" element={<ProfilePlaceholder />} />
+                  <Route path="profile" element={<AdminProfile />} />
                   <Route path="skills" element={<AdminSkills />} />
                   <Route path="projects" element={<AdminProjects />} />
                   <Route path="education" element={<EducationPlaceholder />} />

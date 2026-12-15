@@ -6,6 +6,8 @@
 import api from './api';
 import fallback from '../data/fallback.json';
 
+let profilePromise = null;
+
 async function safeFetch(apiFn, fallbackData) {
   try {
     const res = await apiFn();
@@ -14,6 +16,18 @@ async function safeFetch(apiFn, fallbackData) {
     return { data: fallbackData, grouped: null, error: 'offline' };
   }
 }
+
+export const fetchProfile = () => {
+  if (!profilePromise) {
+    profilePromise = safeFetch(() => api.get('/profile'), fallback.profile).finally(() => {
+      // Allow re-fetch after 5 seconds so admin updates reflect promptly without duplicate mount calls
+      setTimeout(() => {
+        profilePromise = null;
+      }, 5000);
+    });
+  }
+  return profilePromise;
+};
 
 export const fetchProjects   = (params) => safeFetch(() => api.get('/projects', { params }), fallback.projects);
 export const fetchExperience = ()        => safeFetch(() => api.get('/experience'),            fallback.experience);

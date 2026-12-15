@@ -1,19 +1,23 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import SectionWrapper from '../ui/SectionWrapper';
 import SectionHeader from '../ui/SectionHeader';
 import { SkeletonGrid } from '../ui/SkeletonCard';
 import { fetchProjects } from '../../services/portfolioService';
+import { resolveMediaUrl } from '../../utils/media';
 import { staggerContainer, staggerItem, viewport } from '../../utils/animations';
 
 const PLACEHOLDER = '/images/placeholder.svg';
 
-const FILTERS = [
-  { key: 'all',       label: 'All'        },
-  { key: 'fullstack', label: 'Full-Stack' },
-  { key: 'frontend',  label: 'Frontend'   },
-  { key: 'design',    label: 'Design'     },
-];
+const CATEGORY_LABELS = {
+  all:       'All',
+  fullstack: 'Full-Stack',
+  frontend:  'Frontend',
+  backend:   'Backend',
+  iot:       'IoT / Hardware',
+  design:    'Design',
+  other:     'Other',
+};
 
 /* ---- Project Card ---- */
 function ProjectCard({ project, onOpen }) {
@@ -37,7 +41,7 @@ function ProjectCard({ project, onOpen }) {
         style={{ aspectRatio: '16/9' }}
       >
         <img
-          src={project.image || PLACEHOLDER}
+          src={resolveMediaUrl(project.image) || PLACEHOLDER}
           alt={project.image ? `Screenshot of ${project.title}` : `No screenshot available for ${project.title}`}
           className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
           loading="lazy"
@@ -96,7 +100,7 @@ function ProjectCard({ project, onOpen }) {
             flexGrow: 1,
           }}
         >
-          {project.description}
+          {project.shortDescription || project.description}
         </p>
 
         {/* Tech tags — wraps cleanly, max 4 + overflow chip */}
@@ -195,7 +199,7 @@ function ProjectModal({ project, onClose }) {
             style={{ aspectRatio: '16/9' }}
           >
             <img
-              src={project.image || PLACEHOLDER}
+              src={resolveMediaUrl(project.image) || PLACEHOLDER}
               alt={project.image ? `Screenshot of ${project.title}` : `No screenshot for ${project.title}`}
               className="w-full h-full object-cover object-top"
               loading="lazy"
@@ -290,10 +294,19 @@ export default function Projects() {
 
   useEffect(() => {
     fetchProjects().then(({ data }) => {
-      setProjects(data || []);
+      const publishedOnly = (data || []).filter((p) => p.published !== false);
+      setProjects(publishedOnly);
       setLoading(false);
     });
   }, []);
+
+  const filters = useMemo(() => {
+    const present = new Set(projects.map((p) => p.category).filter(Boolean));
+    const orderedKeys = ['all', 'fullstack', 'frontend', 'backend', 'iot', 'design', 'other'].filter(
+      (k) => k === 'all' || ['fullstack', 'frontend', 'design'].includes(k) || present.has(k)
+    );
+    return orderedKeys.map((key) => ({ key, label: CATEGORY_LABELS[key] || key }));
+  }, [projects]);
 
   const filtered =
     activeFilter === 'all'
@@ -317,7 +330,7 @@ export default function Projects() {
         role="tablist"
         aria-label="Filter projects by category"
       >
-        {FILTERS.map(({ key, label }) => (
+        {filters.map(({ key, label }) => (
           <button
             key={key}
             onClick={() => setFilter(key)}

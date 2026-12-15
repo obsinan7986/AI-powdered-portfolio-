@@ -57,16 +57,22 @@
     "backend": [
       { "name": "Node.js",    "level": 80 },
       { "name": "Express",    "level": 78 },
-      { "name": "REST APIs",  "level": 82 }
+      { "name": "REST APIs",  "level": 82 },
+      { "name": "PHP",        "level": null }
+    ],
+    "languages": [
+      { "name": "C++",        "level": null }
     ],
     "database": [
       { "name": "MongoDB",  "level": 78 },
       { "name": "Mongoose", "level": 75 },
+      { "name": "MySQL",    "level": null },
       { "name": "SQL",      "level": 65 }
     ],
     "design": [
       { "name": "Adobe Photoshop",   "level": 90 },
-      { "name": "Adobe Illustrator", "level": 80 }
+      { "name": "Adobe Illustrator", "level": 80 },
+      { "name": "UI/UX Design",      "level": null }
     ],
     "tools": [
       { "name": "Git",     "level": 80 },
@@ -157,6 +163,7 @@
     {
       "title": "Developer Portfolio",
       "slug": "developer-portfolio",
+      "shortDescription": "Production-ready MERN portfolio with dark/light themes, AI chat widget, and secure admin dashboard.",
       "description": "This portfolio — a production-ready MERN application with dark/light themes, AI chat widget, admin dashboard, and full REST API.",
       "category": "fullstack",
       "techStack": ["React", "Vite", "Node.js", "Express", "MongoDB", "Tailwind CSS", "Framer Motion"],
@@ -164,6 +171,18 @@
       "githubUrl": "https://github.com/obsinan7986/portfolio",
       "image": "/images/projects/portfolio.png",
       "featured": true
+    },
+    {
+      "title": "Soil Moisture Sensor System",
+      "slug": "soil-moisture-sensor-system",
+      "shortDescription": "An IoT soil moisture monitoring system for real-time irrigation tracking and environmental sensing.",
+      "description": "An embedded IoT system built with soil moisture sensors and microcontroller programming to measure moisture levels in real time and alert users when irrigation is needed.",
+      "category": "iot",
+      "techStack": ["C++", "Arduino", "Soil Moisture Sensor", "IoT"],
+      "liveUrl": "",
+      "githubUrl": "https://github.com/obsinan7986",
+      "image": "/images/placeholder.svg",
+      "featured": false
     }
   ],
   "services": [

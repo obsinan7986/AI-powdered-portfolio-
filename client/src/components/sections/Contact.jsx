@@ -1,8 +1,9 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import SectionWrapper from '../ui/SectionWrapper';
 import SectionHeader from '../ui/SectionHeader';
-import { submitContact } from '../../services/portfolioService';
+import { fetchProfile, submitContact } from '../../services/portfolioService';
+import fallback from '../../data/fallback.json';
 import { staggerContainer, staggerItem, viewport } from '../../utils/animations';
 
 const CONTACT_INFO = [
@@ -65,10 +66,33 @@ function validate(values) {
 }
 
 export default function Contact() {
+  const [profile, setProfile] = useState(fallback.profile);
   const [values, setValues] = useState({ name: '', email: '', subject: '', message: '' });
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState('idle'); // idle | loading | success | error
   const [serverMsg, setServerMsg] = useState('');
+
+  useEffect(() => {
+    fetchProfile().then(({ data }) => {
+      if (data) setProfile(data);
+    });
+  }, []);
+
+  const contactItems = useMemo(() => {
+    const email = profile.email || 'obsatesfaye6370@gmail.com';
+    const phone = profile.phone || '+251 931 597 986';
+    const github = profile.githubUrl || 'https://github.com/obsinan7986';
+    const linkedin = profile.linkedinUrl || 'https://www.linkedin.com/in/obsa-tesfaye-demesa-67a41a363';
+    const telegram = profile.telegramUrl || 'https://t.me/Obsa_dev';
+
+    return [
+      { icon: '📧', label: 'Email', value: email, href: `mailto:${email}` },
+      ...(phone ? [{ icon: '📱', label: 'Phone', value: phone, href: `tel:${phone.replace(/\s+/g, '')}` }] : []),
+      ...(github ? [{ icon: '🐙', label: 'GitHub', value: github.replace(/^https?:\/\//, ''), href: github }] : []),
+      ...(linkedin ? [{ icon: '💼', label: 'LinkedIn', value: 'LinkedIn Profile', href: linkedin }] : []),
+      ...(telegram ? [{ icon: '✈️', label: 'Telegram', value: telegram.replace(/^https?:\/\/t\.me\//, '@'), href: telegram }] : []),
+    ];
+  }, [profile]);
 
   const handleChange = useCallback((e) => {
     const { name, value } = e.target;
@@ -118,11 +142,13 @@ export default function Contact() {
           viewport={viewport}
         >
           <motion.p variants={staggerItem} className="text-sm leading-relaxed mb-6" style={{ color: 'var(--color-text-secondary)' }}>
-            I&apos;m currently open to internship and junior developer opportunities.
+            {profile.availability
+              ? `Current status: ${profile.availability}. `
+              : "I'm currently open to internship and junior developer opportunities. "}
             Whether you want to discuss a project or just connect — feel free to reach out.
           </motion.p>
 
-          {CONTACT_INFO.map(({ icon, label, value, href }) => (
+          {contactItems.map(({ icon, label, value, href }) => (
             <motion.a
               key={label}
               href={href}

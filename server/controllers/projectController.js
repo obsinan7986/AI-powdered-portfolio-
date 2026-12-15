@@ -7,6 +7,7 @@ function pickProjectFields(body) {
   const allowed = [
     'title',
     'slug',
+    'shortDescription',
     'description',
     'category',
     'techStack',
@@ -19,7 +20,11 @@ function pickProjectFields(body) {
   ];
   for (const key of allowed) {
     if (body[key] !== undefined) {
-      fields[key] = body[key];
+      if (key === 'order') {
+        fields.order = Number(body.order) || 0;
+      } else {
+        fields[key] = body[key];
+      }
     }
   }
   return fields;
@@ -77,12 +82,12 @@ export const createProject = asyncHandler(async (req, res) => {
 
 // PUT /api/admin/projects/:id
 export const updateProject = asyncHandler(async (req, res) => {
-  const project = await Project.findByIdAndUpdate(
-    req.params.id,
-    pickProjectFields(req.body),
-    { new: true, runValidators: true }
-  );
+  const project = await Project.findById(req.params.id);
   if (!project) return res.status(404).json({ success: false, error: 'Project not found.' });
+
+  const updates = pickProjectFields(req.body);
+  Object.assign(project, updates);
+  await project.save();
 
   await recordAudit({
     admin:    req.admin,
@@ -94,6 +99,34 @@ export const updateProject = asyncHandler(async (req, res) => {
   });
 
   res.json({ success: true, data: project });
+});
+
+// PATCH /api/admin/projects/reorder
+export const reorderProjects = asyncHandler(async (req, res) => {
+  const items = Array.isArray(req.body?.items) ? req.body.items : [];
+  if (items.length === 0) {
+    return res.status(400).json({ success: false, error: 'Items array is required.' });
+  }
+
+  await Project.bulkWrite(
+    items.map((item) => ({
+      updateOne: {
+        filter: { _id: item.id },
+        update: { $set: { order: Number(item.order) || 0 } },
+      },
+    }))
+  );
+
+  await recordAudit({
+    admin:    req.admin,
+    category: 'project',
+    action:   'PROJECT_REORDER',
+    entity:   'Project',
+    summary:  `Reordered ${items.length} project(s)`,
+  });
+
+  const projects = await Project.find().sort({ order: 1, createdAt: -1 });
+  res.json({ success: true, data: projects });
 });
 
 // DELETE /api/admin/projects/:id

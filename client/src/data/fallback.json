@@ -1,4 +1,30 @@
 {
+  "profile": {
+    "fullName": "Obsa Tesfaye Demesa",
+    "professionalTitle": "Full-Stack Developer (MERN) | Computer Science Student",
+    "aboutMe": "I'm Obsa Tesfaye Demesa, a motivated and patient Full-Stack Developer and 4th-year Computer Science student at Haramaya University, College of Computing and Informatics.\n\nI have practical experience in web development, graphic design, and software projects. I specialize in building robust, scalable applications using the MERN stack — MongoDB, Express, React, and Node.js.\n\nI'm passionate about solving real problems with clean code, continuously learning new technologies, and creating digital solutions that make a difference. Currently seeking opportunities to apply and grow my skills professionally.",
+    "profilePhoto": "/images/profile.png",
+    "phone": "+251 931 597 986",
+    "email": "obsatesfaye6370@gmail.com",
+    "location": "Haramaya University, Ethiopia",
+    "linkedinUrl": "https://www.linkedin.com/in/obsa-tesfaye-demesa-67a41a363",
+    "githubUrl": "https://github.com/obsinan7986",
+    "telegramUrl": "https://t.me/Obsa_dev",
+    "availability": "Open to Work",
+    "openToWork": true,
+    "taglines": [
+      "Full-Stack Developer",
+      "MERN Stack Engineer",
+      "Backend Developer",
+      "React Developer",
+      "CS Student @ Haramaya University"
+    ],
+    "languages": [
+      { "name": "Afaan Oromo", "level": "Native" },
+      { "name": "Amharic", "level": "Fluent" },
+      { "name": "English", "level": "Intermediate" }
+    ]
+  },
   "projects": [
     {
       "_id": "local-1",

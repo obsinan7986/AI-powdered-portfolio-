@@ -1,7 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { fadeUp, staggerContainer, staggerItem, viewport } from '../../utils/animations';
-import { trackCvDownload } from '../../services/portfolioService';
+import { fetchProfile, trackCvDownload } from '../../services/portfolioService';
+import { resolveMediaUrl } from '../../utils/media';
+import fallback from '../../data/fallback.json';
 
 const ROLES = [
   'Full-Stack Developer',
@@ -90,7 +92,39 @@ function useTypingAnimation(words) {
 }
 
 export default function Hero() {
-  const typedText = useTypingAnimation(ROLES);
+  const [profile, setProfile] = useState(fallback.profile);
+
+  useEffect(() => {
+    fetchProfile().then(({ data }) => {
+      if (data) setProfile(data);
+    });
+  }, []);
+
+  const roles = useMemo(
+    () => (Array.isArray(profile.taglines) && profile.taglines.length > 0 ? profile.taglines : ROLES),
+    [profile.taglines]
+  );
+
+  const typedText = useTypingAnimation(roles);
+
+  const socialLinks = useMemo(() => {
+    const github = profile.githubUrl || 'https://github.com/obsinan7986';
+    const linkedin = profile.linkedinUrl || 'https://www.linkedin.com/in/obsa-tesfaye-demesa-67a41a363';
+    const telegram = profile.telegramUrl || 'https://t.me/Obsa_dev';
+    const mail = profile.email ? `mailto:${profile.email}` : 'mailto:obsatesfaye6370@gmail.com';
+    return [
+      { ...SOCIALS[0], href: github },
+      { ...SOCIALS[1], href: linkedin },
+      { ...SOCIALS[2], href: telegram },
+      { ...SOCIALS[3], href: mail },
+    ].filter((item) => Boolean(item.href));
+  }, [profile]);
+
+  const shortName = useMemo(() => {
+    const full = (profile.fullName || 'Obsa Tesfaye').trim();
+    const parts = full.split(/\s+/);
+    return parts.length >= 2 ? `${parts[0]} ${parts[1]}` : full;
+  }, [profile.fullName]);
 
   const handleCvClick = useCallback(() => {
     trackCvDownload();
@@ -138,7 +172,7 @@ export default function Hero() {
               style={{ fontSize: 'clamp(2.2rem, 6vw, 4rem)', lineHeight: 1.1, color: 'var(--color-text)' }}
             >
               Hi, I&apos;m{' '}
-              <span className="gradient-text">Obsa Tesfaye</span>
+              <span className="gradient-text">{shortName}</span>
             </motion.h1>
 
             {/* Typing animation */}
@@ -166,9 +200,9 @@ export default function Hero() {
               className="text-base md:text-lg mb-8 leading-relaxed max-w-xl"
               style={{ color: 'var(--color-text-secondary)' }}
             >
-              Full-Stack Developer (MERN) and 4th-year Computer Science student at
-              Haramaya University. I build clean, scalable web applications — from
-              REST APIs to polished user interfaces.
+              {profile.professionalTitle || 'Full-Stack Developer (MERN)'}.{' '}
+              {profile.location ? `Based in ${profile.location}. ` : ''}
+              I build clean, scalable web applications — from REST APIs to polished user interfaces.
             </motion.p>
 
             {/* CTA Buttons */}
@@ -200,7 +234,7 @@ export default function Hero() {
               role="list"
               aria-label="Social media links"
             >
-              {SOCIALS.map(({ label, href, icon }) => (
+              {socialLinks.map(({ label, href, icon }) => (
                 <a
                   key={label}
                   href={href}
@@ -245,8 +279,8 @@ export default function Hero() {
                   className="w-full h-full rounded-full overflow-hidden bg-[var(--color-bg-secondary)] profile-photo-wrapper"
                 >
                   <img
-                    src="/images/profile.png"
-                    alt="Obsa Tesfaye Demesa — Full-Stack Developer"
+                    src={resolveMediaUrl(profile.profilePhoto) || '/images/profile.png'}
+                    alt={`${profile.fullName || 'Obsa Tesfaye Demesa'} — ${profile.professionalTitle || 'Full-Stack Developer'}`}
                     className="w-full h-full object-cover object-top profile-photo-img"
                     loading="eager"
                     onError={(e) => {
@@ -268,15 +302,17 @@ export default function Hero() {
               </div>
 
               {/* Floating badge — Available for work */}
-              <motion.div
-                className="absolute -bottom-2 -right-2 px-3 py-1.5 rounded-full text-xs font-semibold text-white flex items-center gap-1.5 shadow-lg"
-                style={{ background: 'var(--color-primary)' }}
-                animate={{ y: [0, -4, 0] }}
-                transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
-              >
-                <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" aria-hidden="true" />
-                Open to Work
-              </motion.div>
+              {profile.openToWork !== false && (
+                <motion.div
+                  className="absolute -bottom-2 -right-2 px-3 py-1.5 rounded-full text-xs font-semibold text-white flex items-center gap-1.5 shadow-lg"
+                  style={{ background: 'var(--color-primary)' }}
+                  animate={{ y: [0, -4, 0] }}
+                  transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
+                >
+                  <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" aria-hidden="true" />
+                  {profile.availability || 'Open to Work'}
+                </motion.div>
+              )}
             </div>
           </motion.div>
 

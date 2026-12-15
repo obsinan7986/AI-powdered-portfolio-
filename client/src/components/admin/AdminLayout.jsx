@@ -25,7 +25,7 @@ import api from '../../services/api';
 
 export const ADMIN_NAV_ITEMS = [
   { key: 'overview',     label: 'Overview',           to: '/admin/dashboard',    icon: LayoutDashboard, ready: true  },
-  { key: 'profile',      label: 'Profile Management', to: '/admin/profile',      icon: UserCog,         ready: false },
+  { key: 'profile',      label: 'Profile Management', to: '/admin/profile',      icon: UserCog,         ready: true  },
   { key: 'skills',       label: 'Skills Management',  to: '/admin/skills',       icon: Cpu,             ready: true  },
   { key: 'projects',     label: 'Projects Management',to: '/admin/projects',     icon: FolderKanban,    ready: true  },
   { key: 'education',    label: 'Education',          to: '/admin/education',    icon: GraduationCap,   ready: false },

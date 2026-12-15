@@ -4,8 +4,16 @@ import { recordAudit } from '../utils/audit.js';
 
 function pickSkillFields(body) {
   const fields = {};
-  for (const key of ['name', 'category', 'level', 'icon', 'order']) {
-    if (body[key] !== undefined) fields[key] = body[key];
+  for (const key of ['name', 'category', 'level', 'icon', 'order', 'enabled']) {
+    if (body[key] !== undefined) {
+      if (key === 'level') {
+        fields.level = body.level === '' || body.level === null ? null : Number(body.level);
+      } else if (key === 'order') {
+        fields.order = Number(body.order) || 0;
+      } else {
+        fields[key] = body[key];
+      }
+    }
   }
   return fields;
 }
@@ -13,11 +21,10 @@ function pickSkillFields(body) {
 /* ===== PUBLIC ===== */
 
 // GET /api/skills
-// Returns skills grouped by category
+// Returns enabled skills grouped by category
 export const getSkills = asyncHandler(async (_req, res) => {
-  const skills = await Skill.find().sort({ category: 1, order: 1 });
+  const skills = await Skill.find({ enabled: { $ne: false } }).sort({ order: 1, category: 1, createdAt: 1 });
 
-  // Group by category
   const grouped = skills.reduce((acc, skill) => {
     if (!acc[skill.category]) acc[skill.category] = [];
     acc[skill.category].push(skill);
@@ -28,6 +35,12 @@ export const getSkills = asyncHandler(async (_req, res) => {
 });
 
 /* ===== ADMIN ===== */
+
+// GET /api/admin/skills
+export const getAdminSkills = asyncHandler(async (_req, res) => {
+  const skills = await Skill.find().sort({ order: 1, category: 1, createdAt: 1 });
+  res.json({ success: true, count: skills.length, data: skills });
+});
 
 // POST /api/admin/skills
 export const createSkill = asyncHandler(async (req, res) => {
@@ -63,6 +76,34 @@ export const updateSkill = asyncHandler(async (req, res) => {
   });
 
   res.json({ success: true, data: skill });
+});
+
+// PATCH /api/admin/skills/reorder
+export const reorderSkills = asyncHandler(async (req, res) => {
+  const items = Array.isArray(req.body?.items) ? req.body.items : [];
+  if (items.length === 0) {
+    return res.status(400).json({ success: false, error: 'Items array is required.' });
+  }
+
+  await Skill.bulkWrite(
+    items.map((item) => ({
+      updateOne: {
+        filter: { _id: item.id },
+        update: { $set: { order: Number(item.order) || 0 } },
+      },
+    }))
+  );
+
+  await recordAudit({
+    admin:    req.admin,
+    category: 'skill',
+    action:   'SKILL_REORDER',
+    entity:   'Skill',
+    summary:  `Reordered ${items.length} skill(s)`,
+  });
+
+  const skills = await Skill.find().sort({ order: 1, category: 1, createdAt: 1 });
+  res.json({ success: true, data: skills });
 });
 
 // DELETE /api/admin/skills/:id

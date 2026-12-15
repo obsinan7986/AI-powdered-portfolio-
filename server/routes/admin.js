@@ -1,6 +1,7 @@
 /**
  * Admin-only routes.
- * All routes here require a valid JWT (requireAuth middleware).
+ * All routes here require a valid HTTP-only session cookie (requireAuth)
+ * and CSRF header verification (verifyCsrf) on state-changing requests.
  */
 
 import { Router } from 'express';
@@ -8,20 +9,43 @@ import { body, param } from 'express-validator';
 import { requireAuth } from '../middleware/auth.js';
 import { verifyCsrf } from '../middleware/csrf.js';
 import { handleValidation } from '../middleware/validate.js';
+import { uploadSingleImage } from '../middleware/upload.js';
+import { isSafeUrlOrPath } from '../utils/url.js';
+
+import { SKILL_CATEGORIES } from '../models/Skill.js';
+import { PROJECT_CATEGORIES } from '../models/Project.js';
 
 import {
-  getAdminProjects, createProject, updateProject, deleteProject,
+  getAdminProjects,
+  createProject,
+  updateProject,
+  reorderProjects,
+  deleteProject,
 } from '../controllers/projectController.js';
 import {
-  createExperience, updateExperience, deleteExperience,
+  createExperience,
+  updateExperience,
+  deleteExperience,
 } from '../controllers/experienceController.js';
 import {
-  createSkill, updateSkill, deleteSkill,
+  getAdminSkills,
+  createSkill,
+  updateSkill,
+  reorderSkills,
+  deleteSkill,
 } from '../controllers/skillController.js';
 import {
-  getMessages, markMessageRead, deleteMessage,
+  getMessages,
+  markMessageRead,
+  deleteMessage,
 } from '../controllers/contactController.js';
 import { getStats, getOverview } from '../controllers/statsController.js';
+import {
+  getAdminProfile,
+  updateProfile,
+  uploadProfilePhoto,
+} from '../controllers/profileController.js';
+import { uploadMedia } from '../controllers/mediaController.js';
 
 const router = Router();
 
@@ -31,6 +55,29 @@ router.use(requireAuth, verifyCsrf);
 /* ---------- OVERVIEW & STATS ---------- */
 router.get('/overview', getOverview);
 router.get('/stats', getStats);
+
+/* ---------- MEDIA UPLOADS ---------- */
+router.post('/media', uploadSingleImage, uploadMedia);
+
+/* ---------- PROFILE ---------- */
+const profileValidation = [
+  body('fullName').trim().notEmpty().withMessage('Full name is required.').isLength({ max: 100 }),
+  body('professionalTitle').trim().notEmpty().withMessage('Professional title is required.').isLength({ max: 160 }),
+  body('aboutMe').trim().notEmpty().withMessage('About Me is required.').isLength({ max: 5000 }),
+  body('email').trim().notEmpty().withMessage('Email address is required.').isEmail().withMessage('Enter a valid email address.').toLowerCase(),
+  body('phone').optional().trim().isLength({ max: 40 }),
+  body('location').optional().trim().isLength({ max: 120 }),
+  body('availability').optional().trim().isLength({ max: 120 }),
+  body('openToWork').optional().isBoolean(),
+  body('profilePhoto').optional().trim().custom(isSafeUrlOrPath).withMessage('Invalid profile photo URL or path.'),
+  body('linkedinUrl').optional().trim().custom(isSafeUrlOrPath).withMessage('Invalid LinkedIn URL.'),
+  body('githubUrl').optional().trim().custom(isSafeUrlOrPath).withMessage('Invalid GitHub URL.'),
+  body('telegramUrl').optional().trim().custom(isSafeUrlOrPath).withMessage('Invalid Telegram URL.'),
+];
+
+router.get('/profile', getAdminProfile);
+router.put('/profile', profileValidation, handleValidation, updateProfile);
+router.post('/profile/photo', uploadSingleImage, uploadProfilePhoto);
 
 /* ---------- MESSAGES ---------- */
 router.get('/messages', getMessages);
@@ -52,22 +99,42 @@ router.delete(
 
 /* ---------- PROJECTS ---------- */
 const projectValidation = [
-  body('title').trim().notEmpty().withMessage('Title is required.').isLength({ max: 100 }),
-  body('description').trim().notEmpty().withMessage('Description is required.').isLength({ max: 1000 }),
-  body('category').isIn(['fullstack', 'frontend', 'design', 'other']).withMessage('Invalid category.'),
+  body('title').trim().notEmpty().withMessage('Title is required.').isLength({ max: 120 }),
+  body('shortDescription').optional().trim().isLength({ max: 300 }).withMessage('Short description must be 300 characters or fewer.'),
+  body('description').trim().notEmpty().withMessage('Full description is required.').isLength({ max: 3000 }),
+  body('category').isIn(PROJECT_CATEGORIES).withMessage('Invalid category.'),
   body('techStack').optional().isArray(),
+  body('liveUrl').optional().trim().custom(isSafeUrlOrPath).withMessage('Live demo URL must start with http://, https://, or /.'),
+  body('githubUrl').optional().trim().custom(isSafeUrlOrPath).withMessage('GitHub URL must start with http://, https://, or /.'),
+  body('image').optional().trim().custom(isSafeUrlOrPath).withMessage('Image path must be a valid URL or path.'),
+  body('featured').optional().isBoolean(),
   body('published').optional().isBoolean(),
+  body('order').optional().isNumeric(),
 ];
 
-router.get(   '/projects',     getAdminProjects);
-router.post(  '/projects',     projectValidation, handleValidation, createProject);
-router.put(   '/projects/:id',
-  [param('id').isMongoId(), ...projectValidation],
-  handleValidation, updateProject
+router.get('/projects', getAdminProjects);
+router.post('/projects', projectValidation, handleValidation, createProject);
+router.patch(
+  '/projects/reorder',
+  [
+    body('items').isArray({ min: 1 }).withMessage('Items array is required.'),
+    body('items.*.id').isMongoId().withMessage('Invalid project ID.'),
+    body('items.*.order').isNumeric().withMessage('Order must be a number.'),
+  ],
+  handleValidation,
+  reorderProjects
 );
-router.delete('/projects/:id',
+router.put(
+  '/projects/:id',
+  [param('id').isMongoId().withMessage('Invalid project ID.'), ...projectValidation],
+  handleValidation,
+  updateProject
+);
+router.delete(
+  '/projects/:id',
   [param('id').isMongoId().withMessage('Invalid project ID.')],
-  handleValidation, deleteProject
+  handleValidation,
+  deleteProject
 );
 
 /* ---------- EXPERIENCE ---------- */
@@ -77,32 +144,55 @@ const expValidation = [
   body('startDate').trim().notEmpty().withMessage('Start date is required.'),
 ];
 
-router.post(  '/experience',     expValidation, handleValidation, createExperience);
-router.put(   '/experience/:id',
+router.post('/experience', expValidation, handleValidation, createExperience);
+router.put(
+  '/experience/:id',
   [param('id').isMongoId(), ...expValidation],
-  handleValidation, updateExperience
+  handleValidation,
+  updateExperience
 );
-router.delete('/experience/:id',
+router.delete(
+  '/experience/:id',
   [param('id').isMongoId()],
-  handleValidation, deleteExperience
+  handleValidation,
+  deleteExperience
 );
 
 /* ---------- SKILLS ---------- */
 const skillValidation = [
-  body('name').trim().notEmpty().withMessage('Skill name is required.'),
-  body('category')
-    .isIn(['frontend', 'backend', 'database', 'design', 'tools', 'other'])
-    .withMessage('Invalid category.'),
+  body('name').trim().notEmpty().withMessage('Skill name is required.').isLength({ max: 80 }),
+  body('category').isIn(SKILL_CATEGORIES).withMessage('Invalid category.'),
+  body('level')
+    .optional({ values: 'null' })
+    .isFloat({ min: 0, max: 100 })
+    .withMessage('Proficiency must be between 0 and 100.'),
+  body('order').optional().isNumeric(),
+  body('enabled').optional().isBoolean(),
 ];
 
-router.post(  '/skills',     skillValidation, handleValidation, createSkill);
-router.put(   '/skills/:id',
-  [param('id').isMongoId(), ...skillValidation],
-  handleValidation, updateSkill
+router.get('/skills', getAdminSkills);
+router.post('/skills', skillValidation, handleValidation, createSkill);
+router.patch(
+  '/skills/reorder',
+  [
+    body('items').isArray({ min: 1 }).withMessage('Items array is required.'),
+    body('items.*.id').isMongoId().withMessage('Invalid skill ID.'),
+    body('items.*.order').isNumeric().withMessage('Order must be a number.'),
+  ],
+  handleValidation,
+  reorderSkills
 );
-router.delete('/skills/:id',
-  [param('id').isMongoId()],
-  handleValidation, deleteSkill
+router.put(
+  '/skills/:id',
+  [param('id').isMongoId().withMessage('Invalid skill ID.'), ...skillValidation],
+  handleValidation,
+  updateSkill
+);
+router.delete(
+  '/skills/:id',
+  [param('id').isMongoId().withMessage('Invalid skill ID.')],
+  handleValidation,
+  deleteSkill
 );
 
 export default router;

@@ -25,6 +25,8 @@ import authRouter       from './routes/auth.js';
 import cvRouter         from './routes/cv.js';
 import adminRouter      from './routes/admin.js';
 import chatRouter       from './routes/chat.js';
+import profileRouter    from './routes/profile.js';
+import mediaRouter      from './routes/media.js';
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
@@ -76,6 +78,8 @@ app.get('/api/health', (_req, res) => {
 });
 
 /* ---- API Routes ---- */
+app.use('/api/profile',     profileRouter);
+app.use('/api/media',       mediaRouter);
 app.use('/api/projects',    projectsRouter);
 app.use('/api/experience',  experienceRouter);
 app.use('/api/skills',      skillsRouter);

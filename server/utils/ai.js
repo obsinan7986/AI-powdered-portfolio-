@@ -20,20 +20,25 @@
 import Project    from '../models/Project.js';
 import Experience from '../models/Experience.js';
 import Skill      from '../models/Skill.js';
+import Profile    from '../models/Profile.js';
 
 /* ------------------------------------------------------------------ */
 /*  System prompt — built from live MongoDB data every request         */
 /* ------------------------------------------------------------------ */
 export async function buildSystemPrompt() {
-  const [projects, experience, skills] = await Promise.all([
-    Project.find()
-      .select('title description category techStack liveUrl githubUrl featured')
+  const [profile, projects, experience, skills] = await Promise.all([
+    Profile.getOrCreateDefault(),
+    Project.find({ published: { $ne: false } })
+      .select('title shortDescription description category techStack liveUrl githubUrl featured')
+      .sort({ order: 1, createdAt: -1 })
       .lean(),
     Experience.find()
       .select('title company location startDate endDate type highlights')
+      .sort({ order: 1, createdAt: -1 })
       .lean(),
-    Skill.find()
+    Skill.find({ enabled: { $ne: false } })
       .select('name category level')
+      .sort({ order: 1, createdAt: 1 })
       .lean(),
   ]);
 
@@ -44,21 +49,22 @@ export async function buildSystemPrompt() {
   }, {});
 
   return `You are Obsa's AI assistant embedded in his personal portfolio website.
-Your ONLY job is to answer questions about Obsa Tesfaye Demesa using the data below.
+Your ONLY job is to answer questions about ${profile.fullName} using the data below.
 If a question is not covered by the data, reply exactly:
-"I don't have that information, but you can contact Obsa at obsatesfaye6370@gmail.com"
+"I don't have that information, but you can contact Obsa at ${profile.email}"
 Keep answers concise, friendly, and professional. Never invent information.
 
 === ABOUT ===
-Name: Obsa Tesfaye Demesa
-Title: Full-Stack Developer (MERN) | Computer Science Student
+Name: ${profile.fullName}
+Title: ${profile.professionalTitle}
+Bio: ${profile.aboutMe}
 Education: BSc Computer Science, Haramaya University — College of Computing and Informatics, 4th Year, Expected Graduation 2027
-Location: Ethiopia
-Email: obsatesfaye6370@gmail.com | Phone: +251 931 597 986
-GitHub: https://github.com/obsinan7986
-LinkedIn: https://www.linkedin.com/in/obsa-tesfaye-demesa-67a41a363
-Telegram: @Obsa_dev
-Languages: Afaan Oromo (Native), Amharic (Fluent), English (Intermediate)
+Location: ${profile.location}
+Email: ${profile.email} | Phone: ${profile.phone}
+GitHub: ${profile.githubUrl}
+LinkedIn: ${profile.linkedinUrl}
+Telegram: ${profile.telegramUrl}
+Languages: ${(profile.languages || []).map(l => `${l.name} (${l.level})`).join(', ')}
 
 === SKILLS ===
 ${Object.entries(grouped).map(([cat, names]) => `${cat}: ${names.join(', ')}`).join('\n')}

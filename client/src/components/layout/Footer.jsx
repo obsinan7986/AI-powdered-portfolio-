@@ -6,7 +6,10 @@
  * - "Built with" tech stack note
  */
 
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
+import { fetchProfile } from '../../services/portfolioService';
+import fallback from '../../data/fallback.json';
 
 const SOCIAL_LINKS = [
   {
@@ -57,6 +60,26 @@ const QUICK_LINKS = [
 
 export default function Footer() {
   const year = new Date().getFullYear();
+  const [profile, setProfile] = useState(fallback.profile);
+
+  useEffect(() => {
+    fetchProfile().then(({ data }) => {
+      if (data) setProfile(data);
+    });
+  }, []);
+
+  const socialLinks = useMemo(() => {
+    const github = profile.githubUrl || 'https://github.com/obsinan7986';
+    const linkedin = profile.linkedinUrl || 'https://www.linkedin.com/in/obsa-tesfaye-demesa-67a41a363';
+    const telegram = profile.telegramUrl || 'https://t.me/Obsa_dev';
+    const mail = profile.email ? `mailto:${profile.email}` : 'mailto:obsatesfaye6370@gmail.com';
+    return [
+      { ...SOCIAL_LINKS[0], href: github },
+      { ...SOCIAL_LINKS[1], href: linkedin },
+      { ...SOCIAL_LINKS[2], href: telegram },
+      { ...SOCIAL_LINKS[3], href: mail },
+    ];
+  }, [profile]);
 
   const handleScroll = (e, href) => {
     e.preventDefault();
@@ -93,16 +116,16 @@ export default function Footer() {
                 OT
               </span>
               <span className="font-heading font-bold text-xl" style={{ color: 'var(--color-text)' }}>
-                Obsa Tesfaye
+                {profile.fullName || 'Obsa Tesfaye'}
               </span>
             </div>
             <p className="text-sm leading-relaxed mb-6" style={{ color: 'var(--color-text-muted)' }}>
-              Full-Stack Developer (MERN) &amp; Computer Science student building
+              {profile.professionalTitle || 'Full-Stack Developer (MERN) & Computer Science student'} building
               clean, scalable web applications.
             </p>
             {/* Social links */}
             <div className="flex gap-3" role="list" aria-label="Social media links">
-              {SOCIAL_LINKS.map(({ label, href, icon }) => (
+              {socialLinks.map(({ label, href, icon }) => (
                 <motion.a
                   key={label}
                   href={href}
@@ -159,12 +182,12 @@ export default function Footer() {
             </h3>
             <ul className="space-y-3 text-sm" style={{ color: 'var(--color-text-muted)' }}>
               <li>
-                <a href="mailto:obsatesfaye6370@gmail.com" className="hover:underline" style={{ color: 'var(--color-text-muted)' }}>
-                  obsatesfaye6370@gmail.com
+                <a href={`mailto:${profile.email || 'obsatesfaye6370@gmail.com'}`} className="hover:underline" style={{ color: 'var(--color-text-muted)' }}>
+                  {profile.email || 'obsatesfaye6370@gmail.com'}
                 </a>
               </li>
-              <li>+251 931 597 986</li>
-              <li>Haramaya University, Ethiopia</li>
+              {profile.phone && <li>{profile.phone}</li>}
+              {profile.location && <li>{profile.location}</li>}
             </ul>
           </div>
         </div>

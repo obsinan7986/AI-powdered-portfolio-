@@ -1,6 +1,9 @@
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import SectionWrapper from '../ui/SectionWrapper';
 import SectionHeader from '../ui/SectionHeader';
+import { fetchProfile, trackCvDownload } from '../../services/portfolioService';
+import fallback from '../../data/fallback.json';
 import { fadeUp, staggerContainer, staggerItem, viewport } from '../../utils/animations';
 
 const STATS = [
@@ -17,12 +20,28 @@ const LANGUAGES = [
 ];
 
 export default function About() {
+  const [profile, setProfile] = useState(fallback.profile);
+
+  useEffect(() => {
+    fetchProfile().then(({ data }) => {
+      if (data) setProfile(data);
+    });
+  }, []);
+
+  const paragraphs = (profile.aboutMe || '')
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const languages = Array.isArray(profile.languages) && profile.languages.length > 0
+    ? profile.languages
+    : LANGUAGES;
+
   return (
-    <SectionWrapper id="about" alt ariaLabel="About Obsa Tesfaye">
+    <SectionWrapper id="about" alt ariaLabel={`About ${profile.fullName || 'Obsa Tesfaye'}`}>
       <SectionHeader
         label="Get to Know Me"
         title="About Me"
-        subtitle="A passionate developer who loves turning ideas into real, impactful software."
+        subtitle={profile.professionalTitle || 'A passionate developer who loves turning ideas into real, impactful software.'}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
@@ -35,21 +54,16 @@ export default function About() {
           viewport={viewport}
           className="space-y-5"
         >
-          <motion.p variants={staggerItem} className="text-base leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-            I&apos;m <strong style={{ color: 'var(--color-text)' }}>Obsa Tesfaye Demesa</strong>, a
-            motivated and patient Full-Stack Developer and 4th-year Computer Science student
-            at <strong style={{ color: 'var(--color-primary)' }}>Haramaya University</strong>, College of Computing and Informatics.
-          </motion.p>
-          <motion.p variants={staggerItem} className="text-base leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-            I have practical experience in web development, graphic design, and software projects.
-            I specialize in building robust, scalable applications using the
-            <strong style={{ color: 'var(--color-text)' }}> MERN stack</strong> — MongoDB, Express, React, and Node.js.
-          </motion.p>
-          <motion.p variants={staggerItem} className="text-base leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-            I&apos;m passionate about solving real problems with clean code, continuously learning
-            new technologies, and creating digital solutions that make a difference. Currently
-            seeking opportunities to apply and grow my skills professionally.
-          </motion.p>
+          {paragraphs.map((text, idx) => (
+            <motion.p
+              key={idx}
+              variants={staggerItem}
+              className="text-base leading-relaxed"
+              style={{ color: 'var(--color-text-secondary)' }}
+            >
+              {text}
+            </motion.p>
+          ))}
 
           {/* Education card */}
           <motion.div
@@ -79,7 +93,7 @@ export default function About() {
           <motion.div variants={staggerItem} className="mt-4">
             <p className="text-sm font-semibold mb-3" style={{ color: 'var(--color-text-muted)' }}>Languages</p>
             <div className="flex flex-wrap gap-2">
-              {LANGUAGES.map(({ name, level }) => (
+              {languages.map(({ name, level }) => (
                 <span key={name} className="badge">
                   {name} <span style={{ color: 'var(--color-primary)', marginLeft: '4px' }}>· {level}</span>
                 </span>
@@ -93,6 +107,7 @@ export default function About() {
               href="/Obsa_Tesfaye_CV.pdf"
               download="Obsa_Tesfaye_CV.pdf"
               className="btn btn-primary"
+              onClick={() => trackCvDownload()}
             >
               <DownloadIcon /> Download CV
             </a>
@@ -141,9 +156,11 @@ export default function About() {
               <span className="text-xl" role="img" aria-label="Location">📍</span>
             </div>
             <div>
-              <p className="font-semibold text-sm" style={{ color: 'var(--color-text)' }}>Based in Ethiopia</p>
+              <p className="font-semibold text-sm" style={{ color: 'var(--color-text)' }}>
+                Based in {profile.location || 'Ethiopia'}
+              </p>
               <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
-                Haramaya University &nbsp;·&nbsp; Open to remote opportunities
+                {profile.availability || 'Open to remote opportunities'}
               </p>
             </div>
           </motion.div>

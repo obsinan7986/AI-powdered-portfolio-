@@ -16,9 +16,11 @@ import { dirname, join } from 'path';
 import Project    from '../models/Project.js';
 import Experience from '../models/Experience.js';
 import Skill      from '../models/Skill.js';
-import Admin      from '../models/Admin.js';
+import Admin        from '../models/Admin.js';
 import AdminSession from '../models/AdminSession.js';
-import Stats      from '../models/Stats.js';
+import Profile      from '../models/Profile.js';
+import { DEFAULT_PROFILE_DATA } from '../models/Profile.js';
+import Stats        from '../models/Stats.js';
 import Message    from '../models/Message.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -43,7 +45,7 @@ async function connect() {
 /* ---- Build skill documents from the grouped object in portfolio.json ---- */
 function buildSkills(skillsObj) {
   const docs = [];
-  const categoryOrder = ['frontend', 'backend', 'database', 'design', 'tools'];
+  const categoryOrder = ['frontend', 'backend', 'languages', 'database', 'design', 'tools'];
 
   categoryOrder.forEach((category) => {
     const list = skillsObj[category] || [];
@@ -51,7 +53,7 @@ function buildSkills(skillsObj) {
       // Support both old format (plain string) and new format ({ name, level })
       const name  = typeof item === 'string' ? item : item.name;
       const level = typeof item === 'string' ? null : (item.level ?? null);
-      docs.push({ name, category, level, order: idx });
+      docs.push({ name, category, level, order: idx, enabled: true });
     });
   });
 
@@ -71,6 +73,7 @@ async function seed() {
     Skill.deleteMany({}),
     Admin.deleteMany({}),
     AdminSession.deleteMany({}),
+    Profile.deleteMany({}),
     Stats.deleteMany({}),
     Message.deleteMany({}),
   ]);
@@ -110,6 +113,10 @@ async function seed() {
     });
     console.log(`   ✅  Admin account created: ${admin.email}`);
   }
+
+  /* Seed Profile */
+  await Profile.create(DEFAULT_PROFILE_DATA);
+  console.log('   ✅  Profile document initialized');
 
   /* Seed Stats (empty baseline) */
   await Stats.create({ key: 'global', cvDownloads: 0, contactForms: 0, chatMessages: 0 });

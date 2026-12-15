@@ -54,7 +54,7 @@ const QUICK_ACTIONS = [
     to: '/admin/profile',
     icon: UserCog,
     primary: false,
-    ready: false,
+    ready: true,
   },
   {
     label: 'Upload Certificate',

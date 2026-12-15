@@ -7,11 +7,13 @@ import { fetchSkills } from '../../services/portfolioService';
 import { staggerContainer, staggerItem, viewport, fadeUp } from '../../utils/animations';
 
 const CATEGORY_META = {
-  frontend: { label: 'Frontend',  emoji: '🎨', color: '#3b82f6' },
-  backend:  { label: 'Backend',   emoji: '⚙️',  color: '#10b981' },
-  database: { label: 'Database',  emoji: '🗄️',  color: '#8b5cf6' },
-  design:   { label: 'Design',    emoji: '✏️',  color: '#f97316' },
-  tools:    { label: 'Tools',     emoji: '🛠️',  color: '#f59e0b' },
+  frontend:  { label: 'Frontend Development',  emoji: '🎨', color: '#3b82f6' },
+  backend:   { label: 'Backend Development',   emoji: '⚙️',  color: '#10b981' },
+  languages: { label: 'Programming Languages', emoji: '💻', color: '#6366f1' },
+  database:  { label: 'Database Management',   emoji: '🗄️',  color: '#8b5cf6' },
+  design:    { label: 'Graphic Design',        emoji: '✏️',  color: '#f97316' },
+  tools:     { label: 'Development Tools',     emoji: '🛠️',  color: '#f59e0b' },
+  other:     { label: 'Other',                 emoji: '💡', color: '#64748b' },
 };
 
 /** Animated progress bar — uses useInView so it fires reliably regardless of parent motion state */
@@ -119,18 +121,20 @@ export default function Skills() {
 
   useEffect(() => {
     fetchSkills().then(({ data }) => {
-      // Group by category
-      const grouped = (data || []).reduce((acc, skill) => {
-        if (!acc[skill.category]) acc[skill.category] = [];
-        acc[skill.category].push(skill);
-        return acc;
-      }, {});
+      // Group enabled skills by category
+      const grouped = (data || [])
+        .filter((skill) => skill.enabled !== false)
+        .reduce((acc, skill) => {
+          if (!acc[skill.category]) acc[skill.category] = [];
+          acc[skill.category].push(skill);
+          return acc;
+        }, {});
       setSkillsByCategory(grouped);
       setLoading(false);
     });
   }, []);
 
-  const categoryOrder = ['frontend', 'backend', 'database', 'design', 'tools'];
+  const categoryOrder = ['frontend', 'backend', 'languages', 'database', 'design', 'tools', 'other'];
   const orderedCategories = categoryOrder.filter((c) => skillsByCategory[c]?.length > 0);
 
   return (
