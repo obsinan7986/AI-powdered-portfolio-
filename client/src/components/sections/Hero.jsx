@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { fadeUp, staggerContainer, staggerItem, viewport } from '../../utils/animations';
-import { fetchProfile, trackCvDownload } from '../../services/portfolioService';
+import { fetchActiveCv, fetchProfile, trackCvDownload } from '../../services/portfolioService';
 import { resolveMediaUrl } from '../../utils/media';
 import fallback from '../../data/fallback.json';
 
@@ -93,10 +93,14 @@ function useTypingAnimation(words) {
 
 export default function Hero() {
   const [profile, setProfile] = useState(fallback.profile);
+  const [cvInfo, setCvInfo]   = useState({ enabled: true, buttonLabel: 'Download CV', hasUploadedCv: false });
 
   useEffect(() => {
     fetchProfile().then(({ data }) => {
       if (data) setProfile(data);
+    });
+    fetchActiveCv().then(({ data }) => {
+      if (data) setCvInfo(data);
     });
   }, []);
 
@@ -127,8 +131,11 @@ export default function Hero() {
   }, [profile.fullName]);
 
   const handleCvClick = useCallback(() => {
-    trackCvDownload();
-  }, []);
+    if (!cvInfo.hasUploadedCv) trackCvDownload();
+  }, [cvInfo.hasUploadedCv]);
+
+  const cvHref     = cvInfo.hasUploadedCv ? resolveMediaUrl('/api/cv/download') : '/Obsa_Tesfaye_CV.pdf';
+  const cvFilename = cvInfo.cv?.originalName || 'Obsa_Tesfaye_CV.pdf';
 
   const scrollTo = useCallback((id) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
@@ -215,16 +222,18 @@ export default function Hero() {
                 <EyeIcon />
                 View My Work
               </button>
-              <a
-                href="/Obsa_Tesfaye_CV.pdf"
-                download="Obsa_Tesfaye_CV.pdf"
-                className="btn btn-outline btn-lg"
-                onClick={handleCvClick}
-                aria-label="Download CV PDF"
-              >
-                <DownloadIcon />
-                Download CV
-              </a>
+              {cvInfo.enabled && (
+                <a
+                  href={cvHref}
+                  download={cvFilename}
+                  className="btn btn-outline btn-lg"
+                  onClick={handleCvClick}
+                  aria-label="Download CV PDF"
+                >
+                  <DownloadIcon />
+                  {cvInfo.buttonLabel || 'Download CV'}
+                </a>
+              )}
             </motion.div>
 
             {/* Social icons */}

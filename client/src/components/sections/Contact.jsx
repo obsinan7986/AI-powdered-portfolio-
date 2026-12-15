@@ -67,7 +67,7 @@ function validate(values) {
 
 export default function Contact() {
   const [profile, setProfile] = useState(fallback.profile);
-  const [values, setValues] = useState({ name: '', email: '', subject: '', message: '' });
+  const [values, setValues] = useState({ name: '', email: '', subject: '', message: '', website: '' });
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState('idle'); // idle | loading | success | error
   const [serverMsg, setServerMsg] = useState('');
@@ -115,7 +115,7 @@ export default function Contact() {
       const res = await submitContact(values);
       setServerMsg(res.data.message);
       setStatus('success');
-      setValues({ name: '', email: '', subject: '', message: '' });
+      setValues({ name: '', email: '', subject: '', message: '', website: '' });
     } catch (err) {
       const msg = err.response?.data?.error || 'Something went wrong. Please try again.';
       setServerMsg(msg);
@@ -204,6 +204,19 @@ export default function Contact() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} noValidate aria-label="Contact form">
+                {/* Honeypot anti-spam field (hidden from human visitors) */}
+                <div className="sr-only" aria-hidden="true">
+                  <label htmlFor="contact-website">Website</label>
+                  <input
+                    id="contact-website"
+                    type="text"
+                    name="website"
+                    value={values.website}
+                    onChange={handleChange}
+                    tabIndex={-1}
+                    autoComplete="off"
+                  />
+                </div>
                 <div className="space-y-5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <Field label="Name *" error={errors.name}>

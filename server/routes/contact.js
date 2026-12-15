@@ -22,12 +22,12 @@ router.post(
     body('name')
       .trim()
       .notEmpty().withMessage('Name is required.')
-      .isLength({ max: 100 }).withMessage('Name must be 100 characters or fewer.'),
+      .isLength({ min: 2, max: 100 }).withMessage('Name must be 2–100 characters.'),
     body('email')
       .trim()
       .notEmpty().withMessage('Email is required.')
       .isEmail().withMessage('Email must be valid.')
-      .normalizeEmail(),
+      .toLowerCase(),
     body('subject')
       .optional()
       .trim()
@@ -36,6 +36,7 @@ router.post(
       .trim()
       .notEmpty().withMessage('Message is required.')
       .isLength({ min: 10, max: 2000 }).withMessage('Message must be 10–2000 characters.'),
+    body('website').optional().isString(),
   ],
   handleValidation,
   submitContact

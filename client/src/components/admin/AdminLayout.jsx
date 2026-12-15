@@ -30,7 +30,7 @@ export const ADMIN_NAV_ITEMS = [
   { key: 'projects',     label: 'Projects Management',to: '/admin/projects',     icon: FolderKanban,    ready: true  },
   { key: 'education',    label: 'Education',          to: '/admin/education',    icon: GraduationCap,   ready: true  },
   { key: 'certificates', label: 'Certificates',       to: '/admin/certificates', icon: Award,           ready: true  },
-  { key: 'cv',           label: 'CV Management',      to: '/admin/cv',           icon: FileText,        ready: false },
+  { key: 'cv',           label: 'CV Management',      to: '/admin/cv',           icon: FileText,        ready: true  },
   { key: 'messages',     label: 'Messages',           to: '/admin/messages',     icon: Mail,            ready: true  },
   { key: 'settings',     label: 'Settings',           to: '/admin/settings',     icon: Settings,        ready: false },
 ];
@@ -129,7 +129,9 @@ export default function AdminLayout() {
   };
 
   const unreadCount    = overview?.counts?.unreadMessages ?? 0;
+  const newMsgCount    = overview?.counts?.newMessagesCount ?? unreadCount;
   const unreadMessages = overview?.recentUnreadMessages ?? [];
+  const recentCvEvents = overview?.recentCvEvents ?? [];
   const meta           = ROUTE_META[location.pathname] || ROUTE_META['/admin/dashboard'];
   const initials       = getInitials(admin?.name, admin?.email);
 
@@ -377,48 +379,78 @@ export default function AdminLayout() {
                 <div
                   className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-white border border-slate-200 shadow-xl z-50 overflow-hidden"
                   role="region"
-                  aria-label="Unread message notifications"
+                  aria-label="Administrator notifications"
                 >
                   <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
                     <span className="font-heading font-semibold text-xs uppercase tracking-wider text-slate-700">
                       Notifications
                     </span>
                     <span className="text-xs font-semibold text-[#1e3a8a]">
-                      {unreadCount} unread
+                      {newMsgCount} new · {unreadCount} unread
                     </span>
                   </div>
 
-                  {unreadMessages.length === 0 ? (
+                  {unreadMessages.length === 0 && recentCvEvents.length === 0 ? (
                     <div className="p-6 text-center text-xs text-slate-500">
-                      All caught up — no unread messages.
+                      All caught up — no unread messages or recent CV alerts.
                     </div>
                   ) : (
-                    <ul className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+                    <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
                       {unreadMessages.map((msg) => (
-                        <li key={msg._id}>
-                          <Link
-                            to="/admin/messages"
-                            onClick={() => setNotifOpen(false)}
-                            className="block px-4 py-3 hover:bg-slate-50 transition-colors"
-                          >
+                        <Link
+                          key={msg._id}
+                          to="/admin/messages"
+                          onClick={() => setNotifOpen(false)}
+                          className="block px-4 py-3 hover:bg-slate-50 transition-colors"
+                        >
+                          <div className="flex items-center justify-between gap-2">
                             <p className="text-sm font-semibold text-slate-900 truncate">{msg.name}</p>
-                            <p className="text-xs text-slate-600 truncate mt-0.5">{msg.subject || 'New contact message'}</p>
-                            <p className="text-[11px] text-slate-400 mt-1">
-                              {new Date(msg.createdAt).toLocaleString()}
-                            </p>
-                          </Link>
-                        </li>
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-100 text-[#1e3a8a]">
+                              New Message
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-600 truncate mt-0.5">{msg.subject || 'New contact message'}</p>
+                          <p className="text-[11px] text-slate-400 mt-1">
+                            {new Date(msg.createdAt).toLocaleString()}
+                          </p>
+                        </Link>
                       ))}
-                    </ul>
+
+                      {recentCvEvents.map((ev) => (
+                        <Link
+                          key={ev._id}
+                          to="/admin/cv"
+                          onClick={() => setNotifOpen(false)}
+                          className="block px-4 py-3 hover:bg-slate-50 transition-colors"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs font-semibold text-slate-900 truncate">{ev.summary}</p>
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 flex-shrink-0">
+                              CV
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-400 mt-1">
+                            {new Date(ev.createdAt).toLocaleString()}
+                          </p>
+                        </Link>
+                      ))}
+                    </div>
                   )}
 
-                  <div className="px-4 py-2.5 border-t border-slate-200 bg-slate-50 text-center">
+                  <div className="px-4 py-2.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
                     <Link
                       to="/admin/messages"
                       onClick={() => setNotifOpen(false)}
                       className="text-xs font-semibold text-[#1e3a8a] hover:underline"
                     >
-                      Open Messages Inbox →
+                      Messages →
+                    </Link>
+                    <Link
+                      to="/admin/cv"
+                      onClick={() => setNotifOpen(false)}
+                      className="text-xs font-semibold text-[#1e3a8a] hover:underline"
+                    >
+                      CV Manager →
                     </Link>
                   </div>
                 </div>

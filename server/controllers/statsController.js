@@ -6,6 +6,7 @@ import Education from '../models/Education.js';
 import Certificate from '../models/Certificate.js';
 import AuditLog from '../models/AuditLog.js';
 import AdminSession from '../models/AdminSession.js';
+import CvDocument from '../models/CvDocument.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 
 // POST /api/cv-download  (public — just increments counter)
@@ -28,8 +29,10 @@ export const getOverview = asyncHandler(async (req, res) => {
     totalSkills,
     totalMessages,
     unreadMessages,
+    newMessagesCount,
     totalCertificates,
     totalEducation,
+    activeCv,
     stats,
     recentUnreadMessages,
     recentProjects,
@@ -42,8 +45,10 @@ export const getOverview = asyncHandler(async (req, res) => {
     Skill.countDocuments(),
     Message.countDocuments(),
     Message.countDocuments({ read: false }),
+    Message.countDocuments({ $or: [{ status: 'new' }, { status: { $exists: false }, read: false }] }),
     Certificate.countDocuments(),
     Education.countDocuments(),
+    CvDocument.findOne({ isActive: true }).select('-data').lean(),
     Stats.getGlobal(),
     Message.find({ read: false })
       .sort({ createdAt: -1 })
@@ -81,7 +86,8 @@ export const getOverview = asyncHandler(async (req, res) => {
       log.category === 'skill'       ? 'skill'   :
       log.category === 'profile'     ? 'profile' :
       log.category === 'education'   ? 'profile' :
-      log.category === 'certificate' ? 'profile' : 'admin';
+      log.category === 'certificate' ? 'profile' :
+      log.category === 'cv'          ? 'profile' : 'admin';
 
     activities.push({
       id:          `audit-${log._id}`,
@@ -133,6 +139,10 @@ export const getOverview = asyncHandler(async (req, res) => {
 
   activities.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
+  const recentCvEvents = recentAuditLogs
+    .filter((l) => l.category === 'cv')
+    .slice(0, 3);
+
   res.json({
     success: true,
     data: {
@@ -144,7 +154,17 @@ export const getOverview = asyncHandler(async (req, res) => {
         totalEducation,
         totalMessages,
         unreadMessages,
+        newMessagesCount,
       },
+      activeCv: activeCv
+        ? {
+            _id:          activeCv._id,
+            title:        activeCv.title,
+            originalName: activeCv.originalName,
+            version:      activeCv.version,
+            updatedAt:    activeCv.updatedAt,
+          }
+        : null,
       siteStats: {
         cvDownloads:  stats.cvDownloads || 0,
         contactForms: stats.contactForms || 0,
@@ -157,11 +177,12 @@ export const getOverview = asyncHandler(async (req, res) => {
         profile:      true,
         certificates: true,
         education:    true,
-        cv:           false,
+        cv:           true,
         settings:     false,
         auditLogs:    true,
       },
       recentUnreadMessages,
+      recentCvEvents,
       recentActivities: activities.slice(0, 15),
     },
   });

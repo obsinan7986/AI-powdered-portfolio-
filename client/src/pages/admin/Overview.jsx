@@ -70,7 +70,7 @@ const QUICK_ACTIONS = [
     to: '/admin/cv',
     icon: FileText,
     primary: false,
-    ready: false,
+    ready: true,
   },
 ];
 

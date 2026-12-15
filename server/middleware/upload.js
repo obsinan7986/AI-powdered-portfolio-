@@ -2,9 +2,11 @@ import multer from 'multer';
 
 const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const ALLOWED_CERT_MIMES  = new Set(['image/jpeg', 'image/png', 'application/pdf']);
+const ALLOWED_CV_MIMES    = new Set(['application/pdf']);
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;  // 5 MB
 const MAX_CERT_BYTES  = 10 * 1024 * 1024; // 10 MB
+const MAX_CV_BYTES    = 10 * 1024 * 1024; // 10 MB
 
 const storage = multer.memoryStorage();
 
@@ -27,6 +29,19 @@ const certUploader = multer({
   fileFilter(_req, file, cb) {
     if (!ALLOWED_CERT_MIMES.has(file.mimetype)) {
       const err = new Error('Only PDF, PNG, and JPG/JPEG files are allowed for certificates.');
+      err.status = 400;
+      return cb(err);
+    }
+    cb(null, true);
+  },
+});
+
+const cvUploader = multer({
+  storage,
+  limits: { fileSize: MAX_CV_BYTES, files: 1 },
+  fileFilter(_req, file, cb) {
+    if (!ALLOWED_CV_MIMES.has(file.mimetype)) {
+      const err = new Error('Only PDF files are allowed for CV uploads.');
       err.status = 400;
       return cb(err);
     }
@@ -93,5 +108,18 @@ export function uploadCertificateFile(req, res, next) {
       return res.status(400).json({ success: false, error: 'Certificate file must be 10 MB or smaller.' });
     }
     return res.status(err.status || 400).json({ success: false, error: err.message || 'Invalid certificate file.' });
+  });
+}
+
+/**
+ * Express middleware wrapping multer single('cv') for PDF-only CV uploads.
+ */
+export function uploadCvPdf(req, res, next) {
+  cvUploader.single('cv')(req, res, (err) => {
+    if (!err) return next();
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(400).json({ success: false, error: 'CV PDF must be 10 MB or smaller.' });
+    }
+    return res.status(err.status || 400).json({ success: false, error: err.message || 'Invalid CV upload.' });
   });
 }

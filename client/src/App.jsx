@@ -20,9 +20,7 @@ const AdminMessages  = lazy(() => import('./pages/admin/MessagesManager'));
 const AdminProfile      = lazy(() => import('./pages/admin/ProfileManager'));
 const AdminEducation    = lazy(() => import('./pages/admin/EducationManager'));
 const AdminCertificates = lazy(() => import('./pages/admin/CertificatesManager'));
-const CvPlaceholder = lazy(() =>
-  import('./pages/admin/PlannedPages').then((m) => ({ default: m.CvPlaceholder }))
-);
+const AdminCv           = lazy(() => import('./pages/admin/CvManager'));
 const SettingsPlaceholder = lazy(() =>
   import('./pages/admin/PlannedPages').then((m) => ({ default: m.SettingsPlaceholder }))
 );
@@ -71,7 +69,7 @@ export default function App() {
                   <Route path="projects" element={<AdminProjects />} />
                   <Route path="education" element={<AdminEducation />} />
                   <Route path="certificates" element={<AdminCertificates />} />
-                  <Route path="cv" element={<CvPlaceholder />} />
+                  <Route path="cv" element={<AdminCv />} />
                   <Route path="messages" element={<AdminMessages />} />
                   <Route path="settings" element={<SettingsPlaceholder />} />
                 </Route>

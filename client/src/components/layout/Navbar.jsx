@@ -15,7 +15,8 @@ import { useTheme } from '../../context/ThemeContext';
 import { useActiveSection } from '../../hooks/useActiveSection';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import ThemeSwitcher from '../ui/ThemeSwitcher';
-import { trackCvDownload } from '../../services/portfolioService';
+import { fetchActiveCv, trackCvDownload } from '../../services/portfolioService';
+import { resolveMediaUrl } from '../../utils/media';
 
 const NAV_LINKS = [
   { label: 'Home',            href: '#hero'             },
@@ -33,11 +34,23 @@ const SECTION_IDS = NAV_LINKS.map((l) => l.href.replace('#', ''));
 export default function Navbar() {
   const [isOpen, setIsOpen]         = useState(false);
   const [scrolled, setScrolled]     = useState(false);
+  const [cvInfo, setCvInfo]         = useState({ enabled: true, buttonLabel: 'Download CV', hasUploadedCv: false });
   const activeSection               = useActiveSection(SECTION_IDS);
   const location                    = useLocation();
   const isHomePage                  = location.pathname === '/';
 
   useScrollLock(isOpen);
+
+  useEffect(() => {
+    fetchActiveCv().then(({ data }) => {
+      if (data) setCvInfo(data);
+    });
+  }, []);
+
+  const cvHref = cvInfo.hasUploadedCv
+    ? resolveMediaUrl('/api/cv/download')
+    : '/Obsa_Tesfaye_CV.pdf';
+  const cvFilename = cvInfo.cv?.originalName || 'Obsa_Tesfaye_CV.pdf';
 
   // Add shadow when page is scrolled
   useEffect(() => {
@@ -132,16 +145,20 @@ export default function Navbar() {
           {/* Desktop right side: Theme switcher + CV button */}
           <div className="hidden md:flex items-center gap-3">
             <ThemeSwitcher />
-            <a
-              href="/Obsa_Tesfaye_CV.pdf"
-              download="Obsa_Tesfaye_CV.pdf"
-              className="btn btn-primary btn-sm"
-              aria-label="Download Obsa Tesfaye's CV"
-              onClick={() => trackCvDownload()}
-            >
-              <DownloadIcon />
-              Download CV
-            </a>
+            {cvInfo.enabled && (
+              <a
+                href={cvHref}
+                download={cvFilename}
+                className="btn btn-primary btn-sm"
+                aria-label={cvInfo.buttonLabel || "Download Obsa Tesfaye's CV"}
+                onClick={() => {
+                  if (!cvInfo.hasUploadedCv) trackCvDownload();
+                }}
+              >
+                <DownloadIcon />
+                {cvInfo.buttonLabel || 'Download CV'}
+              </a>
+            )}
           </div>
 
           {/* Mobile: Theme toggle + Hamburger */}
@@ -274,14 +291,19 @@ export default function Navbar() {
                 className="px-6 pb-8 pt-4 border-t"
                 style={{ borderColor: 'var(--color-border)' }}
               >
-                <a
-                  href="/Obsa_Tesfaye_CV.pdf"
-                  download="Obsa_Tesfaye_CV.pdf"
-                  className="btn btn-primary w-full justify-center mb-4"
-                >
-                  <DownloadIcon />
-                  Download CV
-                </a>
+                {cvInfo.enabled && (
+                  <a
+                    href={cvHref}
+                    download={cvFilename}
+                    onClick={() => {
+                      if (!cvInfo.hasUploadedCv) trackCvDownload();
+                    }}
+                    className="btn btn-primary w-full justify-center mb-4"
+                  >
+                    <DownloadIcon />
+                    {cvInfo.buttonLabel || 'Download CV'}
+                  </a>
+                )}
                 <p
                   className="text-xs text-center"
                   style={{ color: 'var(--color-text-muted)' }}

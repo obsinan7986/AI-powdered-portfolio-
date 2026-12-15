@@ -9,11 +9,11 @@ import { body, param } from 'express-validator';
 import { requireAuth } from '../middleware/auth.js';
 import { verifyCsrf } from '../middleware/csrf.js';
 import { handleValidation } from '../middleware/validate.js';
-import { uploadSingleImage, uploadCertificateFile } from '../middleware/upload.js';
-import { isSafeUrlOrPath } from '../utils/url.js';
-
+import { MESSAGE_STATUSES } from '../models/Message.js';
 import { SKILL_CATEGORIES } from '../models/Skill.js';
 import { PROJECT_CATEGORIES } from '../models/Project.js';
+import { uploadSingleImage, uploadCertificateFile, uploadCvPdf } from '../middleware/upload.js';
+import { isSafeUrlOrPath } from '../utils/url.js';
 
 import {
   getAdminProjects,
@@ -37,8 +37,17 @@ import {
 import {
   getMessages,
   markMessageRead,
+  updateMessageStatus,
   deleteMessage,
 } from '../controllers/contactController.js';
+import {
+  getAdminCvs,
+  uploadCv,
+  activateCv,
+  updateCvSettings,
+  getAdminCvFile,
+  deleteCv,
+} from '../controllers/cvController.js';
 import { getStats, getOverview } from '../controllers/statsController.js';
 import {
   getAdminProfile,
@@ -105,11 +114,53 @@ router.patch(
   handleValidation,
   markMessageRead
 );
+router.patch(
+  '/messages/:id/status',
+  [
+    param('id').isMongoId().withMessage('Invalid message ID.'),
+    body('status').optional().isIn(MESSAGE_STATUSES).withMessage('Invalid message status.'),
+    body('adminNotes').optional().isString().isLength({ max: 1000 }),
+  ],
+  handleValidation,
+  updateMessageStatus
+);
 router.delete(
   '/messages/:id',
   [param('id').isMongoId().withMessage('Invalid message ID.')],
   handleValidation,
   deleteMessage
+);
+
+/* ---------- CV MANAGEMENT ---------- */
+router.get('/cv', getAdminCvs);
+router.post('/cv/upload', uploadCvPdf, uploadCv);
+router.patch(
+  '/cv/settings',
+  [
+    body('publicCvEnabled').optional().isBoolean(),
+    body('cvButtonLabel').optional().trim().notEmpty().isLength({ max: 60 }),
+    body('allowOldCvAccess').optional().isBoolean(),
+  ],
+  handleValidation,
+  updateCvSettings
+);
+router.patch(
+  '/cv/:id/activate',
+  [param('id').isMongoId().withMessage('Invalid CV ID.')],
+  handleValidation,
+  activateCv
+);
+router.get(
+  '/cv/:id/file',
+  [param('id').isMongoId().withMessage('Invalid CV ID.')],
+  handleValidation,
+  getAdminCvFile
+);
+router.delete(
+  '/cv/:id',
+  [param('id').isMongoId().withMessage('Invalid CV ID.')],
+  handleValidation,
+  deleteCv
 );
 
 /* ---------- PROJECTS ---------- */

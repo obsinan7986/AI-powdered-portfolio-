@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import SectionWrapper from '../ui/SectionWrapper';
 import SectionHeader from '../ui/SectionHeader';
-import { fetchEducation, fetchProfile, trackCvDownload } from '../../services/portfolioService';
+import { fetchActiveCv, fetchEducation, fetchProfile, trackCvDownload } from '../../services/portfolioService';
+import { resolveMediaUrl } from '../../utils/media';
 import fallback from '../../data/fallback.json';
 import { fadeUp, staggerContainer, staggerItem, viewport } from '../../utils/animations';
 
@@ -22,6 +23,7 @@ const LANGUAGES = [
 export default function About() {
   const [profile, setProfile] = useState(fallback.profile);
   const [primaryEdu, setPrimaryEdu] = useState(fallback.education?.[0] || null);
+  const [cvInfo, setCvInfo] = useState({ enabled: true, buttonLabel: 'Download CV', hasUploadedCv: false });
 
   useEffect(() => {
     fetchProfile().then(({ data }) => {
@@ -31,6 +33,9 @@ export default function About() {
       const published = (data || []).filter((e) => e.published !== false);
       if (published.length > 0) setPrimaryEdu(published[0]);
       else setPrimaryEdu(null);
+    });
+    fetchActiveCv().then(({ data }) => {
+      if (data) setCvInfo(data);
     });
   }, []);
 
@@ -115,14 +120,18 @@ export default function About() {
 
           {/* CTA */}
           <motion.div variants={staggerItem} className="flex gap-3 pt-2">
-            <a
-              href="/Obsa_Tesfaye_CV.pdf"
-              download="Obsa_Tesfaye_CV.pdf"
-              className="btn btn-primary"
-              onClick={() => trackCvDownload()}
-            >
-              <DownloadIcon /> Download CV
-            </a>
+            {cvInfo.enabled && (
+              <a
+                href={cvInfo.hasUploadedCv ? resolveMediaUrl('/api/cv/download') : '/Obsa_Tesfaye_CV.pdf'}
+                download={cvInfo.cv?.originalName || 'Obsa_Tesfaye_CV.pdf'}
+                className="btn btn-primary"
+                onClick={() => {
+                  if (!cvInfo.hasUploadedCv) trackCvDownload();
+                }}
+              >
+                <DownloadIcon /> {cvInfo.buttonLabel || 'Download CV'}
+              </a>
+            )}
             <button
               onClick={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })}
               className="btn btn-ghost"

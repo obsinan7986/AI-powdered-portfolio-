@@ -87,9 +87,10 @@ app.use('/api/certificates', certificatesRouter);
 app.use('/api/projects',     projectsRouter);
 app.use('/api/experience',  experienceRouter);
 app.use('/api/skills',      skillsRouter);
-app.use('/api/contact',     contactRouter);
-app.use('/api/cv-download', cvRouter);
-app.use('/api/auth',        authRouter);
+app.use('/api/contact',      contactRouter);
+app.use('/api/cv',           cvRouter);
+app.use('/api/cv-download',  cvRouter);
+app.use('/api/auth',         authRouter);
 app.use('/api/admin',       adminRouter);
 app.use('/api/chat',        chatRouter);
 

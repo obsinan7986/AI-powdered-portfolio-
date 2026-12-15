@@ -8,6 +8,7 @@ import fallback from '../data/fallback.json';
 
 let profilePromise = null;
 let educationPromise = null;
+let cvPromise = null;
 
 async function safeFetch(apiFn, fallbackData) {
   try {
@@ -38,6 +39,25 @@ export const fetchEducation = () => {
     });
   }
   return educationPromise;
+};
+
+const DEFAULT_CV_INFO = {
+  enabled: true,
+  buttonLabel: 'Download CV',
+  hasUploadedCv: false,
+  hasAnyCvInDb: false,
+  cv: null,
+};
+
+export const fetchActiveCv = () => {
+  if (!cvPromise) {
+    cvPromise = safeFetch(() => api.get('/cv/active'), DEFAULT_CV_INFO).finally(() => {
+      setTimeout(() => {
+        cvPromise = null;
+      }, 5000);
+    });
+  }
+  return cvPromise;
 };
 
 export const fetchCertificates = ()       => safeFetch(() => api.get('/certificates'), fallback.certificates);
