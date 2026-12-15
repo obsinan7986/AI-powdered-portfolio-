@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import Admin from '../models/Admin.js';
 import AdminSession from '../models/AdminSession.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import { recordAudit } from '../utils/audit.js';
 import {
   CSRF_COOKIE_NAME,
   clearAuthCookies,
@@ -124,6 +125,15 @@ export const login = asyncHandler(async (req, res) => {
     maxAgeMs: ttlMs,
   });
 
+  await recordAudit({
+    admin,
+    category: 'auth',
+    action:   'ADMIN_LOGIN',
+    entity:   'AdminSession',
+    entityId: tokenId,
+    summary:  `Signed in to admin dashboard${rememberMe ? ' (7-day session)' : ''}`,
+  });
+
   res.json({
     success: true,
     message: 'Signed in successfully.',
@@ -140,6 +150,15 @@ export const logout = asyncHandler(async (req, res) => {
     req.session.revokedAt = new Date();
     await req.session.save();
   }
+
+  await recordAudit({
+    admin:    req.admin,
+    category: 'auth',
+    action:   'ADMIN_LOGOUT',
+    entity:   'AdminSession',
+    entityId: req.session?.tokenId || '',
+    summary:  'Signed out of admin dashboard',
+  });
 
   clearAuthCookies(res);
 

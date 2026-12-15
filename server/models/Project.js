@@ -32,6 +32,7 @@ const projectSchema = new mongoose.Schema(
     githubUrl: { type: String, trim: true, default: '' },
     image:     { type: String, trim: true, default: '/images/projects/placeholder.jpg' },
     featured:  { type: Boolean, default: false },
+    published: { type: Boolean, default: true },
     order:     { type: Number, default: 0 },  // for manual sort
   },
   { timestamps: true }

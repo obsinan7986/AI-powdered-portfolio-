@@ -1,12 +1,36 @@
 import Project from '../models/Project.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import { recordAudit } from '../utils/audit.js';
+
+function pickProjectFields(body) {
+  const fields = {};
+  const allowed = [
+    'title',
+    'slug',
+    'description',
+    'category',
+    'techStack',
+    'liveUrl',
+    'githubUrl',
+    'image',
+    'featured',
+    'published',
+    'order',
+  ];
+  for (const key of allowed) {
+    if (body[key] !== undefined) {
+      fields[key] = body[key];
+    }
+  }
+  return fields;
+}
 
 /* ===== PUBLIC ===== */
 
 // GET /api/projects
 export const getProjects = asyncHandler(async (req, res) => {
   const { category, featured } = req.query;
-  const filter = {};
+  const filter = { published: { $ne: false } };
 
   if (category && category !== 'all') filter.category = category;
   if (featured === 'true') filter.featured = true;
@@ -17,7 +41,10 @@ export const getProjects = asyncHandler(async (req, res) => {
 
 // GET /api/projects/:slug
 export const getProjectBySlug = asyncHandler(async (req, res) => {
-  const project = await Project.findOne({ slug: req.params.slug });
+  const project = await Project.findOne({
+    slug: req.params.slug,
+    published: { $ne: false },
+  });
   if (!project) {
     return res.status(404).json({ success: false, error: 'Project not found.' });
   }
@@ -26,19 +53,46 @@ export const getProjectBySlug = asyncHandler(async (req, res) => {
 
 /* ===== ADMIN ===== */
 
+// GET /api/admin/projects
+export const getAdminProjects = asyncHandler(async (_req, res) => {
+  const projects = await Project.find().sort({ order: 1, createdAt: -1 });
+  res.json({ success: true, count: projects.length, data: projects });
+});
+
 // POST /api/admin/projects
 export const createProject = asyncHandler(async (req, res) => {
-  const project = await Project.create(req.body);
+  const project = await Project.create(pickProjectFields(req.body));
+
+  await recordAudit({
+    admin:    req.admin,
+    category: 'project',
+    action:   'PROJECT_CREATE',
+    entity:   'Project',
+    entityId: project._id,
+    summary:  `Created project "${project.title}"`,
+  });
+
   res.status(201).json({ success: true, data: project });
 });
 
 // PUT /api/admin/projects/:id
 export const updateProject = asyncHandler(async (req, res) => {
-  const project = await Project.findByIdAndUpdate(req.params.id, req.body, {
-    new: true,
-    runValidators: true,
-  });
+  const project = await Project.findByIdAndUpdate(
+    req.params.id,
+    pickProjectFields(req.body),
+    { new: true, runValidators: true }
+  );
   if (!project) return res.status(404).json({ success: false, error: 'Project not found.' });
+
+  await recordAudit({
+    admin:    req.admin,
+    category: 'project',
+    action:   'PROJECT_UPDATE',
+    entity:   'Project',
+    entityId: project._id,
+    summary:  `Updated project "${project.title}"`,
+  });
+
   res.json({ success: true, data: project });
 });
 
@@ -46,5 +100,15 @@ export const updateProject = asyncHandler(async (req, res) => {
 export const deleteProject = asyncHandler(async (req, res) => {
   const project = await Project.findByIdAndDelete(req.params.id);
   if (!project) return res.status(404).json({ success: false, error: 'Project not found.' });
+
+  await recordAudit({
+    admin:    req.admin,
+    category: 'project',
+    action:   'PROJECT_DELETE',
+    entity:   'Project',
+    entityId: project._id,
+    summary:  `Deleted project "${project.title}"`,
+  });
+
   res.json({ success: true, message: 'Project deleted.' });
 });

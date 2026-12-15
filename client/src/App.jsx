@@ -8,10 +8,30 @@ import Layout from './components/layout/Layout';
 // Eager-load Home (above the fold)
 import Home from './pages/Home';
 
-// Lazy-load heavy routes
+// Lazy-load heavy & admin routes
 const NotFound       = lazy(() => import('./pages/NotFound'));
 const AdminLogin     = lazy(() => import('./pages/admin/Login'));
-const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'));
+const AdminLayout    = lazy(() => import('./components/admin/AdminLayout'));
+const AdminOverview  = lazy(() => import('./pages/admin/Overview'));
+const AdminProjects  = lazy(() => import('./pages/admin/ProjectsManager'));
+const AdminSkills    = lazy(() => import('./pages/admin/SkillsManager'));
+const AdminMessages  = lazy(() => import('./pages/admin/MessagesManager'));
+
+const ProfilePlaceholder = lazy(() =>
+  import('./pages/admin/PlannedPages').then((m) => ({ default: m.ProfilePlaceholder }))
+);
+const EducationPlaceholder = lazy(() =>
+  import('./pages/admin/PlannedPages').then((m) => ({ default: m.EducationPlaceholder }))
+);
+const CertificatesPlaceholder = lazy(() =>
+  import('./pages/admin/PlannedPages').then((m) => ({ default: m.CertificatesPlaceholder }))
+);
+const CvPlaceholder = lazy(() =>
+  import('./pages/admin/PlannedPages').then((m) => ({ default: m.CvPlaceholder }))
+);
+const SettingsPlaceholder = lazy(() =>
+  import('./pages/admin/PlannedPages').then((m) => ({ default: m.SettingsPlaceholder }))
+);
 
 function PageLoader() {
   return (
@@ -35,24 +55,33 @@ export default function App() {
           <BrowserRouter>
             <Suspense fallback={<PageLoader />}>
               <Routes>
+                {/* Public Portfolio */}
                 <Route path="/" element={<Layout><Home /></Layout>} />
+
+                {/* Admin Auth */}
                 <Route path="/admin/login" element={<AdminLogin />} />
+
+                {/* Protected Admin Console */}
                 <Route
                   path="/admin"
                   element={
                     <RequireAuth>
-                      <Navigate to="/admin/dashboard" replace />
+                      <AdminLayout />
                     </RequireAuth>
                   }
-                />
-                <Route
-                  path="/admin/dashboard"
-                  element={
-                    <RequireAuth>
-                      <Layout><AdminDashboard /></Layout>
-                    </RequireAuth>
-                  }
-                />
+                >
+                  <Route index element={<Navigate to="/admin/dashboard" replace />} />
+                  <Route path="dashboard" element={<AdminOverview />} />
+                  <Route path="profile" element={<ProfilePlaceholder />} />
+                  <Route path="skills" element={<AdminSkills />} />
+                  <Route path="projects" element={<AdminProjects />} />
+                  <Route path="education" element={<EducationPlaceholder />} />
+                  <Route path="certificates" element={<CertificatesPlaceholder />} />
+                  <Route path="cv" element={<CvPlaceholder />} />
+                  <Route path="messages" element={<AdminMessages />} />
+                  <Route path="settings" element={<SettingsPlaceholder />} />
+                </Route>
+
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

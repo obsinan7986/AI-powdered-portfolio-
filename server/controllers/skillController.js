@@ -1,5 +1,14 @@
 import Skill from '../models/Skill.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import { recordAudit } from '../utils/audit.js';
+
+function pickSkillFields(body) {
+  const fields = {};
+  for (const key of ['name', 'category', 'level', 'icon', 'order']) {
+    if (body[key] !== undefined) fields[key] = body[key];
+  }
+  return fields;
+}
 
 /* ===== PUBLIC ===== */
 
@@ -22,17 +31,37 @@ export const getSkills = asyncHandler(async (_req, res) => {
 
 // POST /api/admin/skills
 export const createSkill = asyncHandler(async (req, res) => {
-  const skill = await Skill.create(req.body);
+  const skill = await Skill.create(pickSkillFields(req.body));
+
+  await recordAudit({
+    admin:    req.admin,
+    category: 'skill',
+    action:   'SKILL_CREATE',
+    entity:   'Skill',
+    entityId: skill._id,
+    summary:  `Added skill "${skill.name}" (${skill.category})`,
+  });
+
   res.status(201).json({ success: true, data: skill });
 });
 
 // PUT /api/admin/skills/:id
 export const updateSkill = asyncHandler(async (req, res) => {
-  const skill = await Skill.findByIdAndUpdate(req.params.id, req.body, {
+  const skill = await Skill.findByIdAndUpdate(req.params.id, pickSkillFields(req.body), {
     new: true,
     runValidators: true,
   });
   if (!skill) return res.status(404).json({ success: false, error: 'Skill not found.' });
+
+  await recordAudit({
+    admin:    req.admin,
+    category: 'skill',
+    action:   'SKILL_UPDATE',
+    entity:   'Skill',
+    entityId: skill._id,
+    summary:  `Updated skill "${skill.name}"`,
+  });
+
   res.json({ success: true, data: skill });
 });
 
@@ -40,5 +69,15 @@ export const updateSkill = asyncHandler(async (req, res) => {
 export const deleteSkill = asyncHandler(async (req, res) => {
   const skill = await Skill.findByIdAndDelete(req.params.id);
   if (!skill) return res.status(404).json({ success: false, error: 'Skill not found.' });
+
+  await recordAudit({
+    admin:    req.admin,
+    category: 'skill',
+    action:   'SKILL_DELETE',
+    entity:   'Skill',
+    entityId: skill._id,
+    summary:  `Deleted skill "${skill.name}"`,
+  });
+
   res.json({ success: true, message: 'Skill deleted.' });
 });

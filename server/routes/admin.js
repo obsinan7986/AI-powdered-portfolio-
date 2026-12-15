@@ -10,7 +10,7 @@ import { verifyCsrf } from '../middleware/csrf.js';
 import { handleValidation } from '../middleware/validate.js';
 
 import {
-  createProject, updateProject, deleteProject,
+  getAdminProjects, createProject, updateProject, deleteProject,
 } from '../controllers/projectController.js';
 import {
   createExperience, updateExperience, deleteExperience,
@@ -21,14 +21,15 @@ import {
 import {
   getMessages, markMessageRead, deleteMessage,
 } from '../controllers/contactController.js';
-import { getStats } from '../controllers/statsController.js';
+import { getStats, getOverview } from '../controllers/statsController.js';
 
 const router = Router();
 
 // Apply auth + CSRF protection to every admin route
 router.use(requireAuth, verifyCsrf);
 
-/* ---------- STATS ---------- */
+/* ---------- OVERVIEW & STATS ---------- */
+router.get('/overview', getOverview);
 router.get('/stats', getStats);
 
 /* ---------- MESSAGES ---------- */
@@ -55,8 +56,10 @@ const projectValidation = [
   body('description').trim().notEmpty().withMessage('Description is required.').isLength({ max: 1000 }),
   body('category').isIn(['fullstack', 'frontend', 'design', 'other']).withMessage('Invalid category.'),
   body('techStack').optional().isArray(),
+  body('published').optional().isBoolean(),
 ];
 
+router.get(   '/projects',     getAdminProjects);
 router.post(  '/projects',     projectValidation, handleValidation, createProject);
 router.put(   '/projects/:id',
   [param('id').isMongoId(), ...projectValidation],
