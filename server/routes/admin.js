@@ -6,6 +6,7 @@
 import { Router } from 'express';
 import { body, param } from 'express-validator';
 import { requireAuth } from '../middleware/auth.js';
+import { verifyCsrf } from '../middleware/csrf.js';
 import { handleValidation } from '../middleware/validate.js';
 
 import {
@@ -24,8 +25,8 @@ import { getStats } from '../controllers/statsController.js';
 
 const router = Router();
 
-// Apply auth to every admin route
-router.use(requireAuth);
+// Apply auth + CSRF protection to every admin route
+router.use(requireAuth, verifyCsrf);
 
 /* ---------- STATS ---------- */
 router.get('/stats', getStats);
@@ -34,7 +35,10 @@ router.get('/stats', getStats);
 router.get('/messages', getMessages);
 router.patch(
   '/messages/:id/mark-read',
-  [param('id').isMongoId().withMessage('Invalid message ID.')],
+  [
+    param('id').isMongoId().withMessage('Invalid message ID.'),
+    body('read').optional().isBoolean().withMessage('read must be a boolean.'),
+  ],
   handleValidation,
   markMessageRead
 );

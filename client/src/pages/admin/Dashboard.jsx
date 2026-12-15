@@ -289,7 +289,10 @@ export default function AdminDashboard() {
   const navigate          = useNavigate();
   const [tab, setTab]     = useState('projects');
 
-  const handleLogout = () => { logout(); navigate('/admin/login'); };
+  const handleLogout = async () => {
+    await logout();
+    navigate('/admin/login', { replace: true });
+  };
 
   return (
     <>

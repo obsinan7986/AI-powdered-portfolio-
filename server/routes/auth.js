@@ -1,16 +1,18 @@
 import { Router } from 'express';
 import { body } from 'express-validator';
 import { rateLimit } from 'express-rate-limit';
-import { login, getMe } from '../controllers/authController.js';
+import { login, logout, getMe } from '../controllers/authController.js';
 import { handleValidation } from '../middleware/validate.js';
 import { requireAuth } from '../middleware/auth.js';
+import { verifyCsrf } from '../middleware/csrf.js';
 
 const router = Router();
 
-// Strict rate limit on auth: 10 attempts per 15 minutes
+// Strict rate limit on failed login attempts: 10 per 15 minutes per IP
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
+  skipSuccessfulRequests: true,
   message: { success: false, error: 'Too many login attempts. Please try again later.' },
   standardHeaders: true,
   legacyHeaders: false,
@@ -21,14 +23,18 @@ router.post(
   '/login',
   authLimiter,
   [
-    body('email').trim().notEmpty().withMessage('Email is required.').isEmail().normalizeEmail(),
-    body('password').notEmpty().withMessage('Password is required.'),
+    body('email').trim().notEmpty().withMessage('Email is required.').isEmail().withMessage('Please enter a valid email address.').normalizeEmail(),
+    body('password').notEmpty().withMessage('Password is required.').isLength({ min: 8 }).withMessage('Password must be at least 8 characters.'),
+    body('rememberMe').optional().isBoolean().withMessage('Invalid rememberMe flag.'),
   ],
   handleValidation,
   login
 );
 
-// GET /api/auth/me  — protected
+// POST /api/auth/logout — protected + CSRF verified
+router.post('/logout', requireAuth, verifyCsrf, logout);
+
+// GET /api/auth/me — protected
 router.get('/me', requireAuth, getMe);
 
 export default router;

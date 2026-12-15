@@ -37,11 +37,22 @@ export default function App() {
               <Routes>
                 <Route path="/" element={<Layout><Home /></Layout>} />
                 <Route path="/admin/login" element={<AdminLogin />} />
-                <Route path="/admin" element={
-                  <RequireAuth>
-                    <Layout><AdminDashboard /></Layout>
-                  </RequireAuth>
-                } />
+                <Route
+                  path="/admin"
+                  element={
+                    <RequireAuth>
+                      <Navigate to="/admin/dashboard" replace />
+                    </RequireAuth>
+                  }
+                />
+                <Route
+                  path="/admin/dashboard"
+                  element={
+                    <RequireAuth>
+                      <Layout><AdminDashboard /></Layout>
+                    </RequireAuth>
+                  }
+                />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

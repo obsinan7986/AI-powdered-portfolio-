@@ -17,6 +17,7 @@ import Project    from '../models/Project.js';
 import Experience from '../models/Experience.js';
 import Skill      from '../models/Skill.js';
 import Admin      from '../models/Admin.js';
+import AdminSession from '../models/AdminSession.js';
 import Stats      from '../models/Stats.js';
 import Message    from '../models/Message.js';
 
@@ -69,6 +70,7 @@ async function seed() {
     Experience.deleteMany({}),
     Skill.deleteMany({}),
     Admin.deleteMany({}),
+    AdminSession.deleteMany({}),
     Stats.deleteMany({}),
     Message.deleteMany({}),
   ]);
@@ -103,6 +105,8 @@ async function seed() {
       email:    adminEmail,
       password: adminPassword,
       name:     'Obsa Tesfaye',
+      role:     'admin',
+      isActive: true,
     });
     console.log(`   ✅  Admin account created: ${admin.email}`);
   }

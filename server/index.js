@@ -11,6 +11,7 @@ import 'dotenv/config';
 
 import { connectDB } from './config/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { parseCookies } from './middleware/cookies.js';
 import { verifyEmailConnection } from './utils/email.js';
 
 // Routes
@@ -26,6 +27,9 @@ import chatRouter       from './routes/chat.js';
 const app  = express();
 const PORT = process.env.PORT || 5000;
 
+/* ---- Proxy Support (Render/Vercel) ---- */
+app.set('trust proxy', 1);
+
 /* ---- Security Middleware ---- */
 app.use(helmet());
 
@@ -35,6 +39,8 @@ app.use(
     credentials: true,
   })
 );
+
+app.use(parseCookies);
 
 /* ---- Global Rate Limiting (applied to all /api/* routes) ---- */
 const globalLimiter = rateLimit({

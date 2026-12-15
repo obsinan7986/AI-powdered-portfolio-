@@ -1,28 +1,77 @@
 /**
  * Auth middleware
- * Verifies the JWT in the Authorization header and attaches
- * the decoded payload to req.admin.
+ * Verifies the HTTP-only JWT cookie against MongoDB Admin + AdminSession.
  */
 
 import jwt from 'jsonwebtoken';
+import Admin from '../models/Admin.js';
+import AdminSession from '../models/AdminSession.js';
+import { AUTH_COOKIE_NAME, clearAuthCookies } from './csrf.js';
 
-export function requireAuth(req, res, next) {
-  const authHeader = req.headers.authorization;
+export async function requireAuth(req, res, next) {
+  const token = req.cookies?.[AUTH_COOKIE_NAME];
 
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ success: false, error: 'No token provided. Access denied.' });
+  if (!token) {
+    return res.status(401).json({ success: false, error: 'Authentication required. Please sign in.' });
   }
 
-  const token = authHeader.split(' ')[1];
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    return res.status(500).json({ success: false, error: 'Server authentication is not configured.' });
+  }
+
+  let decoded;
+  try {
+    decoded = jwt.verify(token, secret);
+  } catch (err) {
+    clearAuthCookies(res);
+    if (err.name === 'TokenExpiredError') {
+      return res.status(401).json({ success: false, error: 'Session expired. Please sign in again.' });
+    }
+    return res.status(401).json({ success: false, error: 'Invalid authentication session.' });
+  }
+
+  if (!decoded?.id || !decoded?.jti) {
+    clearAuthCookies(res);
+    return res.status(401).json({ success: false, error: 'Invalid authentication session.' });
+  }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.admin = decoded;
+    const [session, admin] = await Promise.all([
+      AdminSession.findOne({ tokenId: decoded.jti, adminId: decoded.id }),
+      Admin.findById(decoded.id),
+    ]);
+
+    if (!session || !session.isValid()) {
+      clearAuthCookies(res);
+      return res.status(401).json({ success: false, error: 'Session expired or revoked. Please sign in again.' });
+    }
+
+    if (!admin) {
+      clearAuthCookies(res);
+      return res.status(401).json({ success: false, error: 'Account not found.' });
+    }
+
+    if (!admin.isActive || admin.role !== 'admin') {
+      clearAuthCookies(res);
+      return res.status(403).json({ success: false, error: 'Access forbidden. Administrator privileges required.' });
+    }
+
+    if (admin.tokenVersion !== decoded.tokenVersion) {
+      clearAuthCookies(res);
+      return res.status(401).json({ success: false, error: 'Session invalidated. Please sign in again.' });
+    }
+
+    // Periodically refresh lastActiveAt (at most once per minute)
+    if (!session.lastActiveAt || Date.now() - session.lastActiveAt.getTime() > 60_000) {
+      session.lastActiveAt = new Date();
+      session.save().catch(() => {});
+    }
+
+    req.admin = admin;
+    req.session = session;
     next();
   } catch (err) {
-    if (err.name === 'TokenExpiredError') {
-      return res.status(401).json({ success: false, error: 'Token expired. Please log in again.' });
-    }
-    return res.status(401).json({ success: false, error: 'Invalid token.' });
+    next(err);
   }
 }

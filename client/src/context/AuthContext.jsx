@@ -1,57 +1,105 @@
 /**
- * AuthContext — manages admin JWT.
- * Token is stored in localStorage under 'portfolio-admin-token'.
- * Automatically logs out on expiry by checking the JWT exp claim.
+ * AuthContext — manages cookie-based admin session via /api/auth/*.
+ * No JWT is ever stored in localStorage.
  */
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import api from '../services/api';
+import api, { setCsrfToken, clearCsrfToken, setUnauthorizedHandler } from '../services/api';
 
 const AuthContext = createContext(null);
 
-function parseJwtExpiry(token) {
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    return payload.exp ? payload.exp * 1000 : null;
-  } catch { return null; }
-}
-
 export function AuthProvider({ children }) {
-  const [admin, setAdmin]   = useState(null);
+  const [admin, setAdmin]     = useState(null);
+  const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [notice, setNotice]   = useState('');
 
-  // On mount, restore session from localStorage
-  useEffect(() => {
-    const token = localStorage.getItem('portfolio-admin-token');
-    if (token) {
-      const expiry = parseJwtExpiry(token);
-      if (expiry && Date.now() >= expiry) {
-        localStorage.removeItem('portfolio-admin-token');
-      } else {
-        // Verify token is still valid with a /me call
-        api.get('/auth/me')
-          .then(res => setAdmin(res.data.data))
-          .catch(() => localStorage.removeItem('portfolio-admin-token'))
-          .finally(() => setLoading(false));
-        return;
-      }
-    }
-    setLoading(false);
+  const clearAuthState = useCallback((message = '') => {
+    clearCsrfToken();
+    setAdmin(null);
+    setSession(null);
+    if (message) setNotice(message);
   }, []);
 
-  const login = useCallback(async (email, password) => {
-    const res = await api.post('/auth/login', { email, password });
-    localStorage.setItem('portfolio-admin-token', res.data.token);
+  // Register global 401 handler so expired/revoked sessions log out immediately
+  useEffect(() => {
+    setUnauthorizedHandler((msg) => clearAuthState(msg));
+    return () => setUnauthorizedHandler(null);
+  }, [clearAuthState]);
+
+  // Verify existing HTTP-only cookie session on mount
+  const refreshSession = useCallback(async () => {
+    // Clean up any legacy token from earlier builds
+    localStorage.removeItem('portfolio-admin-token');
+    try {
+      const res = await api.get('/auth/me');
+      setCsrfToken(res.data.csrfToken);
+      setAdmin(res.data.data);
+      setSession(res.data.session || null);
+      return true;
+    } catch {
+      clearAuthState();
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  }, [clearAuthState]);
+
+  useEffect(() => {
+    refreshSession();
+  }, [refreshSession]);
+
+  // Auto-clear local session if browser stays open past server expiration
+  useEffect(() => {
+    if (!session?.expiresAt) return undefined;
+    const msLeft = new Date(session.expiresAt).getTime() - Date.now();
+    if (msLeft <= 0) {
+      clearAuthState('Your session has expired. Please sign in again.');
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      clearAuthState('Your session has expired. Please sign in again.');
+    }, Math.min(msLeft, 2_147_483_647));
+    return () => clearTimeout(timer);
+  }, [session, clearAuthState]);
+
+  const login = useCallback(async (email, password, rememberMe = false) => {
+    setNotice('');
+    const res = await api.post('/auth/login', { email, password, rememberMe });
+    setCsrfToken(res.data.csrfToken);
     setAdmin(res.data.admin);
+    setSession({
+      rememberMe: Boolean(res.data.rememberMe),
+      expiresAt:  res.data.expiresAt,
+    });
     return res.data;
   }, []);
 
-  const logout = useCallback(() => {
-    localStorage.removeItem('portfolio-admin-token');
-    setAdmin(null);
-  }, []);
+  const logout = useCallback(async () => {
+    try {
+      await api.post('/auth/logout');
+    } catch {
+      // Session may already be expired/revoked — still clear client state
+    } finally {
+      clearAuthState('You have been signed out securely.');
+    }
+  }, [clearAuthState]);
+
+  const clearNotice = useCallback(() => setNotice(''), []);
 
   return (
-    <AuthContext.Provider value={{ admin, loading, login, logout, isAuthenticated: !!admin }}>
+    <AuthContext.Provider
+      value={{
+        admin,
+        session,
+        loading,
+        notice,
+        clearNotice,
+        login,
+        logout,
+        refreshSession,
+        isAuthenticated: !!admin,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
