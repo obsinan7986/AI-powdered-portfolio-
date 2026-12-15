@@ -28,6 +28,7 @@ export const getExperience = asyncHandler(async (_req, res) => {
 export const createExperience = asyncHandler(async (req, res) => {
   const item = await Experience.create(pickExperienceFields(req.body));
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'experience',
     action:   'EXPERIENCE_CREATE',
@@ -47,6 +48,7 @@ export const updateExperience = asyncHandler(async (req, res) => {
   );
   if (!item) return res.status(404).json({ success: false, error: 'Experience entry not found.' });
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'experience',
     action:   'EXPERIENCE_UPDATE',
@@ -62,6 +64,7 @@ export const deleteExperience = asyncHandler(async (req, res) => {
   const item = await Experience.findByIdAndDelete(req.params.id);
   if (!item) return res.status(404).json({ success: false, error: 'Experience entry not found.' });
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'experience',
     action:   'EXPERIENCE_DELETE',

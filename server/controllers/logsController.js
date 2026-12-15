@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import AuditLog from '../models/AuditLog.js';
 import SystemLog from '../models/SystemLog.js';
 import Admin from '../models/Admin.js';
@@ -42,16 +43,22 @@ function buildAuditQuery(queryParams) {
   const { search, module: mod, action, result, adminId, startDate, endDate } = queryParams;
   const filter = {};
 
-  if (mod && mod !== 'all') filter.category = mod;
-  if (action && action !== 'all') filter.action = action;
-  if (result && result !== 'all') filter.result = result;
-  if (adminId && adminId !== 'all') filter.adminId = adminId;
+  if (typeof mod === 'string' && mod && mod !== 'all') filter.category = mod;
+  if (typeof action === 'string' && action && action !== 'all') filter.action = action;
+  if (typeof result === 'string' && result && result !== 'all') filter.result = result;
+  if (typeof adminId === 'string' && adminId && adminId !== 'all') {
+    if (mongoose.Types.ObjectId.isValid(adminId)) {
+      filter.adminId = adminId;
+    } else {
+      filter._id = null;
+    }
+  }
 
   const dateRange = buildDateFilter(startDate, endDate);
   if (dateRange) filter.createdAt = dateRange;
 
-  if (search && String(search).trim()) {
-    const rx = new RegExp(escapeRegex(String(search).trim()), 'i');
+  if (typeof search === 'string' && search.trim()) {
+    const rx = new RegExp(escapeRegex(search.trim()), 'i');
     filter.$or = [
       { action: rx },
       { summary: rx },
@@ -171,14 +178,14 @@ export const getActivityLogs = asyncHandler(async (req, res) => {
   const { search, category, startDate, endDate } = req.query;
   const filter = {};
 
-  if (category && category !== 'all') {
+  if (typeof category === 'string' && category && category !== 'all') {
     filter.category = category;
   }
   const dateRange = buildDateFilter(startDate, endDate);
   if (dateRange) filter.createdAt = dateRange;
 
-  if (search && String(search).trim()) {
-    const rx = new RegExp(escapeRegex(String(search).trim()), 'i');
+  if (typeof search === 'string' && search.trim()) {
+    const rx = new RegExp(escapeRegex(search.trim()), 'i');
     filter.$or = [
       { summary: rx },
       { action: rx },
@@ -220,14 +227,14 @@ export const getSystemLogs = asyncHandler(async (req, res) => {
   const { search, level, source, startDate, endDate } = req.query;
   const filter = {};
 
-  if (level && level !== 'all') filter.level = level;
-  if (source && source !== 'all') filter.source = source;
+  if (typeof level === 'string' && level && level !== 'all') filter.level = level;
+  if (typeof source === 'string' && source && source !== 'all') filter.source = source;
 
   const dateRange = buildDateFilter(startDate, endDate);
   if (dateRange) filter.createdAt = dateRange;
 
-  if (search && String(search).trim()) {
-    const rx = new RegExp(escapeRegex(String(search).trim()), 'i');
+  if (typeof search === 'string' && search.trim()) {
+    const rx = new RegExp(escapeRegex(search.trim()), 'i');
     filter.$or = [{ message: rx }, { path: rx }, { source: rx }];
   }
 

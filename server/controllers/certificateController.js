@@ -82,6 +82,7 @@ export const uploadCertificateAsset = asyncHandler(async (req, res) => {
   });
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'certificate',
     action:   'CERTIFICATE_FILE_UPLOAD',
@@ -108,6 +109,7 @@ export const createCertificate = asyncHandler(async (req, res) => {
   const item = await Certificate.create(pickCertificateFields(req.body));
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'certificate',
     action:   'CERTIFICATE_CREATE',
@@ -136,6 +138,7 @@ export const updateCertificate = asyncHandler(async (req, res) => {
   }
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'certificate',
     action:   'CERTIFICATE_UPDATE',
@@ -164,6 +167,7 @@ export const reorderCertificates = asyncHandler(async (req, res) => {
   );
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'certificate',
     action:   'CERTIFICATE_REORDER',
@@ -185,6 +189,7 @@ export const deleteCertificate = asyncHandler(async (req, res) => {
   }
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'certificate',
     action:   'CERTIFICATE_DELETE',

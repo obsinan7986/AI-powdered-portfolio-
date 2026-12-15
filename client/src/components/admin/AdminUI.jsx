@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, Clock, Inbox, RefreshCw, X } from 'lucide-react';
+import { AlertCircle, Inbox, RefreshCw, X } from 'lucide-react';
 
 /**
  * Reusable Stat Card for Overview metrics.
@@ -199,73 +199,6 @@ export function AdminEmptyState({ icon: Icon = Inbox, title, description, action
       <h3 className="font-heading font-semibold text-base text-slate-900">{title}</h3>
       {description && <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
-    </div>
-  );
-}
-
-/**
- * Honest Placeholder Screen for upcoming modules in Parts 4+.
- */
-export function PlannedModulePlaceholder({
-  icon: Icon,
-  title,
-  partLabel = 'Upcoming Module',
-  description,
-  plannedFeatures = [],
-  existingNote,
-  actionSlot,
-}) {
-  return (
-    <div className="space-y-6">
-      <div className="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-start gap-5">
-          <div
-            className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0"
-            style={{ backgroundColor: '#eff6ff', color: '#1e3a8a', border: '1px solid #dbeafe' }}
-          >
-            <Icon className="w-7 h-7" />
-          </div>
-          <div className="flex-1">
-            <div className="flex flex-wrap items-center gap-2.5 mb-2">
-              <span
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
-                style={{ backgroundColor: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}
-              >
-                <Clock className="w-3.5 h-3.5" />
-                {partLabel}
-              </span>
-            </div>
-            <h2 className="font-heading font-bold text-xl text-slate-900">{title}</h2>
-            <p className="text-sm text-slate-600 mt-2 max-w-2xl leading-relaxed">{description}</p>
-
-            {existingNote && (
-              <div className="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
-                {existingNote}
-              </div>
-            )}
-
-            {actionSlot && <div className="mt-5">{actionSlot}</div>}
-          </div>
-        </div>
-      </div>
-
-      {plannedFeatures.length > 0 && (
-        <div className="rounded-2xl bg-white border border-slate-200 p-6">
-          <h3 className="font-heading font-semibold text-sm uppercase tracking-wider text-slate-500 mb-4">
-            Planned Capabilities
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {plannedFeatures.map((feat) => (
-              <div
-                key={feat}
-                className="px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700 font-medium"
-              >
-                {feat}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

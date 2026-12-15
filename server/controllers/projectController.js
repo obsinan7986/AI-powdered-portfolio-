@@ -37,7 +37,7 @@ export const getProjects = asyncHandler(async (req, res) => {
   const { category, featured } = req.query;
   const filter = { published: { $ne: false } };
 
-  if (category && category !== 'all') filter.category = category;
+  if (typeof category === 'string' && category !== 'all') filter.category = category;
   if (featured === 'true') filter.featured = true;
 
   const projects = await Project.find(filter).sort({ order: 1, createdAt: -1 });
@@ -47,7 +47,7 @@ export const getProjects = asyncHandler(async (req, res) => {
 // GET /api/projects/:slug
 export const getProjectBySlug = asyncHandler(async (req, res) => {
   const project = await Project.findOne({
-    slug: req.params.slug,
+    slug: String(req.params.slug || ''),
     published: { $ne: false },
   });
   if (!project) {

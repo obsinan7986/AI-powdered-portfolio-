@@ -48,6 +48,7 @@ export const createEducation = asyncHandler(async (req, res) => {
   const item = await Education.create(pickEducationFields(req.body));
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'education',
     action:   'EDUCATION_CREATE',
@@ -69,6 +70,7 @@ export const updateEducation = asyncHandler(async (req, res) => {
   if (!item) return res.status(404).json({ success: false, error: 'Education record not found.' });
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'education',
     action:   'EDUCATION_UPDATE',
@@ -97,6 +99,7 @@ export const reorderEducation = asyncHandler(async (req, res) => {
   );
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'education',
     action:   'EDUCATION_REORDER',
@@ -114,6 +117,7 @@ export const deleteEducation = asyncHandler(async (req, res) => {
   if (!item) return res.status(404).json({ success: false, error: 'Education record not found.' });
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: 'education',
     action:   'EDUCATION_DELETE',

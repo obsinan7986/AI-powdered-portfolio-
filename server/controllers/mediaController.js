@@ -35,6 +35,7 @@ export const uploadMedia = asyncHandler(async (req, res) => {
   });
 
   await recordAudit({
+    req,
     admin:    req.admin,
     category: purpose === 'profile' ? 'profile' : purpose === 'project' ? 'project' : 'system',
     action:   'MEDIA_UPLOAD',

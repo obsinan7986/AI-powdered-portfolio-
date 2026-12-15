@@ -16,10 +16,14 @@ services:
         sync: false
       - key: JWT_EXPIRES_IN
         value: 7d
+      - key: ADMIN_NAME
+        value: Obsa Tesfaye
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      - key: BACKUP_DIR
+        value: ./backups
       - key: EMAIL_HOST
         value: smtp.gmail.com
       - key: EMAIL_PORT
