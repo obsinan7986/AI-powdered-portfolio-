@@ -43,7 +43,10 @@ api.interceptors.response.use(
   (error) => {
     const status = error.response?.status;
     const url = error.config?.url || '';
-    const isAuthProbe = url.includes('/auth/login') || url.includes('/auth/me');
+    const isAuthProbe =
+      url.includes('/auth/login') ||
+      url.includes('/auth/me') ||
+      url.includes('/auth/session');
 
     if (status === 401 && !isAuthProbe && unauthorizedHandler) {
       clearCsrfToken();

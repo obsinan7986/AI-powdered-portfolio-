@@ -31,11 +31,15 @@ export function AuthProvider({ children }) {
     // Clean up any legacy token from earlier builds
     localStorage.removeItem('portfolio-admin-token');
     try {
-      const res = await api.get('/auth/me');
-      setCsrfToken(res.data.csrfToken);
-      setAdmin(res.data.data);
-      setSession(res.data.session || null);
-      return true;
+      const res = await api.get('/auth/session');
+      if (res.data?.authenticated && res.data?.data) {
+        setCsrfToken(res.data.csrfToken);
+        setAdmin(res.data.data);
+        setSession(res.data.session || null);
+        return true;
+      }
+      clearAuthState();
+      return false;
     } catch {
       clearAuthState();
       return false;

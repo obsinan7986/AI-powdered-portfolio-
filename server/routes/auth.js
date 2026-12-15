@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { body } from 'express-validator';
 import { rateLimit } from 'express-rate-limit';
-import { login, logout, getMe } from '../controllers/authController.js';
+import { login, logout, getMe, getSessionStatus } from '../controllers/authController.js';
 import { handleValidation } from '../middleware/validate.js';
 import { requireAuth } from '../middleware/auth.js';
 import { verifyCsrf } from '../middleware/csrf.js';
@@ -37,6 +37,9 @@ router.post(
 
 // POST /api/auth/logout — protected + CSRF verified
 router.post('/logout', requireAuth, verifyCsrf, logout);
+
+// GET /api/auth/session — non-error session probe for initial UI load
+router.get('/session', getSessionStatus);
 
 // GET /api/auth/me — protected
 router.get('/me', requireAuth, getMe);

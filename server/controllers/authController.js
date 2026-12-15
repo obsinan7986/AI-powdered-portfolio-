@@ -6,6 +6,7 @@ import AdminSession from '../models/AdminSession.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { recordAudit } from '../utils/audit.js';
 import {
+  AUTH_COOKIE_NAME,
   CSRF_COOKIE_NAME,
   clearAuthCookies,
   generateCsrfToken,
@@ -167,6 +168,57 @@ export const logout = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     message: 'Logged out successfully.',
+  });
+});
+
+// GET /api/auth/session  (public status probe — returns 200 even when unauthenticated to avoid 401 console noise)
+export const getSessionStatus = asyncHandler(async (req, res) => {
+  const token = req.cookies?.[AUTH_COOKIE_NAME];
+  const secret = process.env.JWT_SECRET;
+
+  if (!token || !secret) {
+    return res.json({ success: true, authenticated: false, data: null, session: null });
+  }
+
+  let decoded;
+  try {
+    decoded = jwt.verify(token, secret);
+  } catch {
+    clearAuthCookies(res, req);
+    return res.json({ success: true, authenticated: false, data: null, session: null });
+  }
+
+  if (!decoded?.id || !decoded?.jti) {
+    clearAuthCookies(res, req);
+    return res.json({ success: true, authenticated: false, data: null, session: null });
+  }
+
+  const [session, admin] = await Promise.all([
+    AdminSession.findOne({ tokenId: decoded.jti, adminId: decoded.id }),
+    Admin.findById(decoded.id),
+  ]);
+
+  if (!session || !session.isValid() || !admin || !admin.isActive || admin.role !== 'admin' || admin.tokenVersion !== decoded.tokenVersion) {
+    clearAuthCookies(res, req);
+    return res.json({ success: true, authenticated: false, data: null, session: null });
+  }
+
+  let csrfToken = req.cookies?.[CSRF_COOKIE_NAME];
+  if (!csrfToken) {
+    csrfToken = generateCsrfToken();
+    res.cookie(CSRF_COOKIE_NAME, csrfToken, getCookieBaseOptions(req));
+  }
+
+  return res.json({
+    success: true,
+    authenticated: true,
+    csrfToken,
+    data: admin.toJSON(),
+    session: {
+      rememberMe:   session.rememberMe,
+      expiresAt:    session.expiresAt,
+      lastActiveAt: session.lastActiveAt,
+    },
   });
 });
 
