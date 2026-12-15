@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import MediaFile from '../models/MediaFile.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { isValidImageMagicBytes } from '../middleware/upload.js';
+import { getAllowedOrigins } from '../middleware/csrf.js';
 import { recordAudit } from '../utils/audit.js';
 
 // POST /api/admin/media  (admin only + CSRF)
@@ -70,5 +71,14 @@ export const getMediaById = asyncHandler(async (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+
+  if (file.mimeType === 'application/pdf') {
+    const safeName = (file.originalName || file.filename || 'certificate.pdf').replace(/["\\\r\n]/g, '_');
+    res.setHeader('Content-Disposition', `inline; filename="${safeName}"`);
+    res.removeHeader('X-Frame-Options');
+    const frameAncestors = ["'self'", ...getAllowedOrigins()].join(' ');
+    res.setHeader('Content-Security-Policy', `frame-ancestors ${frameAncestors}`);
+  }
+
   res.send(file.data);
 });

@@ -17,16 +17,18 @@
  *   AI_MODEL     model name        (default: gemini-1.5-flash)
  */
 
-import Project    from '../models/Project.js';
-import Experience from '../models/Experience.js';
-import Skill      from '../models/Skill.js';
-import Profile    from '../models/Profile.js';
+import Project     from '../models/Project.js';
+import Experience  from '../models/Experience.js';
+import Skill       from '../models/Skill.js';
+import Profile     from '../models/Profile.js';
+import Education   from '../models/Education.js';
+import Certificate from '../models/Certificate.js';
 
 /* ------------------------------------------------------------------ */
 /*  System prompt — built from live MongoDB data every request         */
 /* ------------------------------------------------------------------ */
 export async function buildSystemPrompt() {
-  const [profile, projects, experience, skills] = await Promise.all([
+  const [profile, projects, experience, skills, education, certificates] = await Promise.all([
     Profile.getOrCreateDefault(),
     Project.find({ published: { $ne: false } })
       .select('title shortDescription description category techStack liveUrl githubUrl featured')
@@ -40,6 +42,12 @@ export async function buildSystemPrompt() {
       .select('name category level')
       .sort({ order: 1, createdAt: 1 })
       .lean(),
+    Education.find({ published: { $ne: false } })
+      .sort({ order: 1, startYear: -1 })
+      .lean(),
+    Certificate.find({ published: { $ne: false } })
+      .sort({ order: 1, createdAt: -1 })
+      .lean(),
   ]);
 
   const grouped = skills.reduce((acc, s) => {
@@ -47,6 +55,17 @@ export async function buildSystemPrompt() {
     acc[s.category].push(s.name);
     return acc;
   }, {});
+
+  const eduText = education.length > 0
+    ? education.map(e =>
+        `${e.degree}${e.department ? ` in ${e.department}` : ''}, ${e.institution}` +
+        `${e.academicLevel ? ` (${e.academicLevel})` : ''} — ${e.startYear} to ${e.graduationYear || 'Present'} [${e.status}]`
+      ).join('\n')
+    : 'BSc Computer Science, Haramaya University';
+
+  const certText = certificates.length > 0
+    ? certificates.map(c => `- ${c.title} by ${c.issuer} (${c.issueDate})`).join('\n')
+    : 'None listed.';
 
   return `You are Obsa's AI assistant embedded in his personal portfolio website.
 Your ONLY job is to answer questions about ${profile.fullName} using the data below.
@@ -58,13 +77,18 @@ Keep answers concise, friendly, and professional. Never invent information.
 Name: ${profile.fullName}
 Title: ${profile.professionalTitle}
 Bio: ${profile.aboutMe}
-Education: BSc Computer Science, Haramaya University — College of Computing and Informatics, 4th Year, Expected Graduation 2027
 Location: ${profile.location}
 Email: ${profile.email} | Phone: ${profile.phone}
 GitHub: ${profile.githubUrl}
 LinkedIn: ${profile.linkedinUrl}
 Telegram: ${profile.telegramUrl}
 Languages: ${(profile.languages || []).map(l => `${l.name} (${l.level})`).join(', ')}
+
+=== EDUCATION ===
+${eduText}
+
+=== CERTIFICATES ===
+${certText}
 
 === SKILLS ===
 ${Object.entries(grouped).map(([cat, names]) => `${cat}: ${names.join(', ')}`).join('\n')}

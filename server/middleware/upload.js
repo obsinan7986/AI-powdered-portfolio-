@@ -1,18 +1,18 @@
 import multer from 'multer';
 
-const ALLOWED_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const ALLOWED_CERT_MIMES  = new Set(['image/jpeg', 'image/png', 'application/pdf']);
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;  // 5 MB
+const MAX_CERT_BYTES  = 10 * 1024 * 1024; // 10 MB
 
 const storage = multer.memoryStorage();
 
-const uploader = multer({
+const imageUploader = multer({
   storage,
-  limits: {
-    fileSize: MAX_IMAGE_BYTES,
-    files: 1,
-  },
+  limits: { fileSize: MAX_IMAGE_BYTES, files: 1 },
   fileFilter(_req, file, cb) {
-    if (!ALLOWED_MIMES.has(file.mimetype)) {
+    if (!ALLOWED_IMAGE_MIMES.has(file.mimetype)) {
       const err = new Error('Only JPEG, PNG, and WebP images are allowed.');
       err.status = 400;
       return cb(err);
@@ -21,8 +21,21 @@ const uploader = multer({
   },
 });
 
+const certUploader = multer({
+  storage,
+  limits: { fileSize: MAX_CERT_BYTES, files: 1 },
+  fileFilter(_req, file, cb) {
+    if (!ALLOWED_CERT_MIMES.has(file.mimetype)) {
+      const err = new Error('Only PDF, PNG, and JPG/JPEG files are allowed for certificates.');
+      err.status = 400;
+      return cb(err);
+    }
+    cb(null, true);
+  },
+});
+
 /**
- * Verify image magic bytes so renamed non-image files are rejected.
+ * Verify magic bytes so renamed or spoofed files are rejected.
  */
 export function isValidImageMagicBytes(buffer, mimeType) {
   if (!Buffer.isBuffer(buffer) || buffer.length < 12) return false;
@@ -45,22 +58,40 @@ export function isValidImageMagicBytes(buffer, mimeType) {
   return false;
 }
 
+export function isValidCertificateMagicBytes(buffer, mimeType) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 5) return false;
+
+  if (mimeType === 'application/pdf') {
+    // Allow optional leading whitespace/BOM before %PDF-
+    const head = buffer.subarray(0, 64).toString('latin1');
+    return head.includes('%PDF-');
+  }
+
+  return isValidImageMagicBytes(buffer, mimeType);
+}
+
 /**
- * Express middleware wrapping multer single('image') with clean 400 error handling.
+ * Express middleware wrapping multer single('image') for profile/project images.
  */
 export function uploadSingleImage(req, res, next) {
-  uploader.single('image')(req, res, (err) => {
+  imageUploader.single('image')(req, res, (err) => {
     if (!err) return next();
-
     if (err.code === 'LIMIT_FILE_SIZE') {
-      return res.status(400).json({
-        success: false,
-        error: 'Image file must be 5 MB or smaller.',
-      });
+      return res.status(400).json({ success: false, error: 'Image file must be 5 MB or smaller.' });
     }
-    return res.status(err.status || 400).json({
-      success: false,
-      error: err.message || 'Invalid image upload.',
-    });
+    return res.status(err.status || 400).json({ success: false, error: err.message || 'Invalid image upload.' });
+  });
+}
+
+/**
+ * Express middleware wrapping multer single('file') for certificate PDF/PNG/JPG uploads.
+ */
+export function uploadCertificateFile(req, res, next) {
+  certUploader.single('file')(req, res, (err) => {
+    if (!err) return next();
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(400).json({ success: false, error: 'Certificate file must be 10 MB or smaller.' });
+    }
+    return res.status(err.status || 400).json({ success: false, error: err.message || 'Invalid certificate file.' });
   });
 }

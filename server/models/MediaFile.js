@@ -7,10 +7,10 @@ const mediaFileSchema = new mongoose.Schema(
     mimeType: {
       type: String,
       required: true,
-      enum: ['image/jpeg', 'image/png', 'image/webp'],
+      enum: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
     },
     size:       { type: Number, required: true },
-    purpose:    { type: String, enum: ['profile', 'project', 'other'], default: 'other' },
+    purpose:    { type: String, enum: ['profile', 'project', 'certificate', 'other'], default: 'other' },
     data:       { type: Buffer, required: true, select: false },
     uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin', default: null },
   },

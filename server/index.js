@@ -25,8 +25,10 @@ import authRouter       from './routes/auth.js';
 import cvRouter         from './routes/cv.js';
 import adminRouter      from './routes/admin.js';
 import chatRouter       from './routes/chat.js';
-import profileRouter    from './routes/profile.js';
-import mediaRouter      from './routes/media.js';
+import profileRouter      from './routes/profile.js';
+import mediaRouter        from './routes/media.js';
+import educationRouter    from './routes/education.js';
+import certificatesRouter from './routes/certificates.js';
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
@@ -78,9 +80,11 @@ app.get('/api/health', (_req, res) => {
 });
 
 /* ---- API Routes ---- */
-app.use('/api/profile',     profileRouter);
-app.use('/api/media',       mediaRouter);
-app.use('/api/projects',    projectsRouter);
+app.use('/api/profile',      profileRouter);
+app.use('/api/media',        mediaRouter);
+app.use('/api/education',    educationRouter);
+app.use('/api/certificates', certificatesRouter);
+app.use('/api/projects',     projectsRouter);
 app.use('/api/experience',  experienceRouter);
 app.use('/api/skills',      skillsRouter);
 app.use('/api/contact',     contactRouter);
@@ -105,15 +109,16 @@ async function start() {
   await connectDB();
   await ensureInitialAdmin();
 
-  if (process.env.NODE_ENV !== 'production') {
-    await verifyEmailConnection();
-  }
-
   app.listen(PORT, () => {
     console.log(`🚀  Server running on http://localhost:${PORT}`);
     console.log(`    Environment: ${process.env.NODE_ENV || 'development'}`);
     console.log(`    Health:      http://localhost:${PORT}/api/health`);
   });
+
+  if (process.env.NODE_ENV !== 'production') {
+    // Non-blocking SMTP check so slow/unreachable email never delays server startup
+    verifyEmailConnection().catch(() => {});
+  }
 }
 
 start().catch((err) => {

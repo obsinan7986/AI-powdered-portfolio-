@@ -7,6 +7,7 @@ import api from './api';
 import fallback from '../data/fallback.json';
 
 let profilePromise = null;
+let educationPromise = null;
 
 async function safeFetch(apiFn, fallbackData) {
   try {
@@ -20,7 +21,6 @@ async function safeFetch(apiFn, fallbackData) {
 export const fetchProfile = () => {
   if (!profilePromise) {
     profilePromise = safeFetch(() => api.get('/profile'), fallback.profile).finally(() => {
-      // Allow re-fetch after 5 seconds so admin updates reflect promptly without duplicate mount calls
       setTimeout(() => {
         profilePromise = null;
       }, 5000);
@@ -29,9 +29,21 @@ export const fetchProfile = () => {
   return profilePromise;
 };
 
-export const fetchProjects   = (params) => safeFetch(() => api.get('/projects', { params }), fallback.projects);
-export const fetchExperience = ()        => safeFetch(() => api.get('/experience'),            fallback.experience);
-export const fetchSkills     = ()        => safeFetch(() => api.get('/skills'),                fallback.skills);
+export const fetchEducation = () => {
+  if (!educationPromise) {
+    educationPromise = safeFetch(() => api.get('/education'), fallback.education).finally(() => {
+      setTimeout(() => {
+        educationPromise = null;
+      }, 5000);
+    });
+  }
+  return educationPromise;
+};
+
+export const fetchCertificates = ()       => safeFetch(() => api.get('/certificates'), fallback.certificates);
+export const fetchProjects     = (params) => safeFetch(() => api.get('/projects', { params }), fallback.projects);
+export const fetchExperience   = ()       => safeFetch(() => api.get('/experience'), fallback.experience);
+export const fetchSkills       = ()       => safeFetch(() => api.get('/skills'), fallback.skills);
 
 export const submitContact = (formData) => api.post('/contact', formData);
 

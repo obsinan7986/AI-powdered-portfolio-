@@ -17,13 +17,9 @@ const AdminProjects  = lazy(() => import('./pages/admin/ProjectsManager'));
 const AdminSkills    = lazy(() => import('./pages/admin/SkillsManager'));
 const AdminMessages  = lazy(() => import('./pages/admin/MessagesManager'));
 
-const AdminProfile   = lazy(() => import('./pages/admin/ProfileManager'));
-const EducationPlaceholder = lazy(() =>
-  import('./pages/admin/PlannedPages').then((m) => ({ default: m.EducationPlaceholder }))
-);
-const CertificatesPlaceholder = lazy(() =>
-  import('./pages/admin/PlannedPages').then((m) => ({ default: m.CertificatesPlaceholder }))
-);
+const AdminProfile      = lazy(() => import('./pages/admin/ProfileManager'));
+const AdminEducation    = lazy(() => import('./pages/admin/EducationManager'));
+const AdminCertificates = lazy(() => import('./pages/admin/CertificatesManager'));
 const CvPlaceholder = lazy(() =>
   import('./pages/admin/PlannedPages').then((m) => ({ default: m.CvPlaceholder }))
 );
@@ -73,8 +69,8 @@ export default function App() {
                   <Route path="profile" element={<AdminProfile />} />
                   <Route path="skills" element={<AdminSkills />} />
                   <Route path="projects" element={<AdminProjects />} />
-                  <Route path="education" element={<EducationPlaceholder />} />
-                  <Route path="certificates" element={<CertificatesPlaceholder />} />
+                  <Route path="education" element={<AdminEducation />} />
+                  <Route path="certificates" element={<AdminCertificates />} />
                   <Route path="cv" element={<CvPlaceholder />} />
                   <Route path="messages" element={<AdminMessages />} />
                   <Route path="settings" element={<SettingsPlaceholder />} />

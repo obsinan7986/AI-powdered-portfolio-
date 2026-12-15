@@ -9,7 +9,7 @@ import { body, param } from 'express-validator';
 import { requireAuth } from '../middleware/auth.js';
 import { verifyCsrf } from '../middleware/csrf.js';
 import { handleValidation } from '../middleware/validate.js';
-import { uploadSingleImage } from '../middleware/upload.js';
+import { uploadSingleImage, uploadCertificateFile } from '../middleware/upload.js';
 import { isSafeUrlOrPath } from '../utils/url.js';
 
 import { SKILL_CATEGORIES } from '../models/Skill.js';
@@ -46,6 +46,21 @@ import {
   uploadProfilePhoto,
 } from '../controllers/profileController.js';
 import { uploadMedia } from '../controllers/mediaController.js';
+import {
+  getAdminEducation,
+  createEducation,
+  updateEducation,
+  reorderEducation,
+  deleteEducation,
+} from '../controllers/educationController.js';
+import {
+  getAdminCertificates,
+  uploadCertificateAsset,
+  createCertificate,
+  updateCertificate,
+  reorderCertificates,
+  deleteCertificate,
+} from '../controllers/certificateController.js';
 
 const router = Router();
 
@@ -193,6 +208,92 @@ router.delete(
   [param('id').isMongoId().withMessage('Invalid skill ID.')],
   handleValidation,
   deleteSkill
+);
+
+/* ---------- EDUCATION ---------- */
+const educationValidation = [
+  body('institution').trim().notEmpty().withMessage('Institution name is required.').isLength({ max: 160 }),
+  body('degree').trim().notEmpty().withMessage('Degree is required.').isLength({ max: 160 }),
+  body('department').optional().trim().isLength({ max: 160 }),
+  body('academicLevel').optional().trim().isLength({ max: 120 }),
+  body('location').optional().trim().isLength({ max: 160 }),
+  body('startYear').trim().notEmpty().withMessage('Start year is required.').isLength({ max: 40 }),
+  body('graduationYear').optional().trim().isLength({ max: 80 }),
+  body('description').optional().trim().isLength({ max: 2500 }),
+  body('status').optional().isIn(['current', 'completed']).withMessage('Invalid education status.'),
+  body('published').optional().isBoolean(),
+  body('order').optional().isNumeric(),
+];
+
+router.get('/education', getAdminEducation);
+router.post('/education', educationValidation, handleValidation, createEducation);
+router.patch(
+  '/education/reorder',
+  [
+    body('items').isArray({ min: 1 }).withMessage('Items array is required.'),
+    body('items.*.id').isMongoId().withMessage('Invalid education ID.'),
+    body('items.*.order').isNumeric().withMessage('Order must be a number.'),
+  ],
+  handleValidation,
+  reorderEducation
+);
+router.put(
+  '/education/:id',
+  [param('id').isMongoId().withMessage('Invalid education ID.'), ...educationValidation],
+  handleValidation,
+  updateEducation
+);
+router.delete(
+  '/education/:id',
+  [param('id').isMongoId().withMessage('Invalid education ID.')],
+  handleValidation,
+  deleteEducation
+);
+
+/* ---------- CERTIFICATES ---------- */
+const certificateValidation = [
+  body('title').trim().notEmpty().withMessage('Certificate title is required.').isLength({ max: 160 }),
+  body('subtitle').optional().trim().isLength({ max: 160 }),
+  body('issuer').trim().notEmpty().withMessage('Issuing organization is required.').isLength({ max: 160 }),
+  body('orgDetails').optional().trim().isLength({ max: 200 }),
+  body('issueDate').trim().notEmpty().withMessage('Issue date is required.').isLength({ max: 80 }),
+  body('credentialId').optional().trim().isLength({ max: 120 }),
+  body('verifyUrl').optional().trim().custom(isSafeUrlOrPath).withMessage('Verification URL must start with http:// or https://.'),
+  body('description').optional().trim().isLength({ max: 1500 }),
+  body('fileUrl').optional().trim().custom(isSafeUrlOrPath).withMessage('Invalid certificate file URL.'),
+  body('fileMediaId').optional({ values: 'null' }).isMongoId().withMessage('Invalid file media ID.'),
+  body('fileType').optional().isIn(['none', 'image', 'pdf']).withMessage('Invalid certificate file type.'),
+  body('fileName').optional().trim().isLength({ max: 160 }),
+  body('color').optional().trim().isLength({ max: 30 }),
+  body('emoji').optional().trim().isLength({ max: 16 }),
+  body('published').optional().isBoolean(),
+  body('order').optional().isNumeric(),
+];
+
+router.get('/certificates', getAdminCertificates);
+router.post('/certificates/upload', uploadCertificateFile, uploadCertificateAsset);
+router.post('/certificates', certificateValidation, handleValidation, createCertificate);
+router.patch(
+  '/certificates/reorder',
+  [
+    body('items').isArray({ min: 1 }).withMessage('Items array is required.'),
+    body('items.*.id').isMongoId().withMessage('Invalid certificate ID.'),
+    body('items.*.order').isNumeric().withMessage('Order must be a number.'),
+  ],
+  handleValidation,
+  reorderCertificates
+);
+router.put(
+  '/certificates/:id',
+  [param('id').isMongoId().withMessage('Invalid certificate ID.'), ...certificateValidation],
+  handleValidation,
+  updateCertificate
+);
+router.delete(
+  '/certificates/:id',
+  [param('id').isMongoId().withMessage('Invalid certificate ID.')],
+  handleValidation,
+  deleteCertificate
 );
 
 export default router;

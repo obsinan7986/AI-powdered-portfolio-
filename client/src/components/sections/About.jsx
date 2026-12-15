@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import SectionWrapper from '../ui/SectionWrapper';
 import SectionHeader from '../ui/SectionHeader';
-import { fetchProfile, trackCvDownload } from '../../services/portfolioService';
+import { fetchEducation, fetchProfile, trackCvDownload } from '../../services/portfolioService';
 import fallback from '../../data/fallback.json';
 import { fadeUp, staggerContainer, staggerItem, viewport } from '../../utils/animations';
 
@@ -21,10 +21,16 @@ const LANGUAGES = [
 
 export default function About() {
   const [profile, setProfile] = useState(fallback.profile);
+  const [primaryEdu, setPrimaryEdu] = useState(fallback.education?.[0] || null);
 
   useEffect(() => {
     fetchProfile().then(({ data }) => {
       if (data) setProfile(data);
+    });
+    fetchEducation().then(({ data }) => {
+      const published = (data || []).filter((e) => e.published !== false);
+      if (published.length > 0) setPrimaryEdu(published[0]);
+      else setPrimaryEdu(null);
     });
   }, []);
 
@@ -66,28 +72,34 @@ export default function About() {
           ))}
 
           {/* Education card */}
-          <motion.div
-            variants={staggerItem}
-            className="card p-5 mt-4"
-            style={{ borderLeft: '3px solid var(--color-primary)' }}
-          >
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: 'var(--color-primary-light)' }}>
-                <GradCapIcon />
+          {primaryEdu && (
+            <motion.div
+              variants={staggerItem}
+              className="card p-5 mt-4"
+              style={{ borderLeft: '3px solid var(--color-primary)' }}
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: 'var(--color-primary-light)' }}>
+                  <GradCapIcon />
+                </div>
+                <div>
+                  <p className="font-heading font-semibold text-sm" style={{ color: 'var(--color-text)' }}>
+                    {primaryEdu.degree}{primaryEdu.department ? ` in ${primaryEdu.department}` : ''}
+                  </p>
+                  <p className="text-sm" style={{ color: 'var(--color-primary)' }}>
+                    {primaryEdu.institution}{primaryEdu.location ? ` — ${primaryEdu.location}` : ''}
+                  </p>
+                  <p className="text-xs mt-1" style={{ color: 'var(--color-text-muted)' }}>
+                    {[
+                      primaryEdu.academicLevel,
+                      primaryEdu.graduationYear ? `Expected Graduation: ${primaryEdu.graduationYear}` : null,
+                      primaryEdu.status === 'current' ? 'In Progress' : 'Completed',
+                    ].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="font-heading font-semibold text-sm" style={{ color: 'var(--color-text)' }}>
-                  BSc Computer Science
-                </p>
-                <p className="text-sm" style={{ color: 'var(--color-primary)' }}>
-                  Haramaya University — College of Computing &amp; Informatics
-                </p>
-                <p className="text-xs mt-1" style={{ color: 'var(--color-text-muted)' }}>
-                  4th Year &nbsp;·&nbsp; Expected Graduation: 2027 &nbsp;·&nbsp; In Progress
-                </p>
-              </div>
-            </div>
-          </motion.div>
+            </motion.div>
+          )}
 
           {/* Languages */}
           <motion.div variants={staggerItem} className="mt-4">

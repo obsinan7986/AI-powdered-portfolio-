@@ -1,8 +1,9 @@
-import mongoose from 'mongoose';
 import Stats from '../models/Stats.js';
 import Project from '../models/Project.js';
 import Skill from '../models/Skill.js';
 import Message from '../models/Message.js';
+import Education from '../models/Education.js';
+import Certificate from '../models/Certificate.js';
 import AuditLog from '../models/AuditLog.js';
 import AdminSession from '../models/AdminSession.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
@@ -21,16 +22,6 @@ export const getStats = asyncHandler(async (_req, res) => {
 
 // GET /api/admin/overview  (admin only — real DB counts + recent activities)
 export const getOverview = asyncHandler(async (req, res) => {
-  const db = mongoose.connection.db;
-  const collections = db ? await db.listCollections().toArray() : [];
-  const collectionNames = new Set(collections.map((c) => c.name));
-
-  const hasCertificates = collectionNames.has('certificates');
-  const hasProfiles     = collectionNames.has('profiles');
-  const hasEducations   = collectionNames.has('educations');
-  const hasCvDocs       = collectionNames.has('cvdocuments');
-  const hasSettings     = collectionNames.has('sitesettings');
-
   const [
     totalProjects,
     publishedProjects,
@@ -38,6 +29,7 @@ export const getOverview = asyncHandler(async (req, res) => {
     totalMessages,
     unreadMessages,
     totalCertificates,
+    totalEducation,
     stats,
     recentUnreadMessages,
     recentProjects,
@@ -50,7 +42,8 @@ export const getOverview = asyncHandler(async (req, res) => {
     Skill.countDocuments(),
     Message.countDocuments(),
     Message.countDocuments({ read: false }),
-    hasCertificates ? db.collection('certificates').countDocuments() : Promise.resolve(0),
+    Certificate.countDocuments(),
+    Education.countDocuments(),
     Stats.getGlobal(),
     Message.find({ read: false })
       .sort({ createdAt: -1 })
@@ -84,9 +77,11 @@ export const getOverview = asyncHandler(async (req, res) => {
 
   for (const log of recentAuditLogs) {
     const group =
-      log.category === 'project' ? 'project' :
-      log.category === 'skill'   ? 'skill'   :
-      log.category === 'profile' ? 'profile' : 'admin';
+      log.category === 'project'     ? 'project' :
+      log.category === 'skill'       ? 'skill'   :
+      log.category === 'profile'     ? 'profile' :
+      log.category === 'education'   ? 'profile' :
+      log.category === 'certificate' ? 'profile' : 'admin';
 
     activities.push({
       id:          `audit-${log._id}`,
@@ -146,6 +141,7 @@ export const getOverview = asyncHandler(async (req, res) => {
         publishedProjects,
         totalSkills,
         totalCertificates,
+        totalEducation,
         totalMessages,
         unreadMessages,
       },
@@ -159,10 +155,10 @@ export const getOverview = asyncHandler(async (req, res) => {
         skills:       true,
         messages:     true,
         profile:      true,
-        certificates: hasCertificates,
-        education:    hasEducations,
-        cv:           hasCvDocs,
-        settings:     hasSettings,
+        certificates: true,
+        education:    true,
+        cv:           false,
+        settings:     false,
         auditLogs:    true,
       },
       recentUnreadMessages,

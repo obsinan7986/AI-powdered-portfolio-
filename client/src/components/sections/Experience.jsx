@@ -3,34 +3,42 @@ import { motion } from 'framer-motion';
 import SectionWrapper from '../ui/SectionWrapper';
 import SectionHeader from '../ui/SectionHeader';
 import { SkeletonGrid } from '../ui/SkeletonCard';
-import { fetchExperience } from '../../services/portfolioService';
+import { fetchEducation, fetchExperience } from '../../services/portfolioService';
 import { staggerContainer, staggerItem, viewport } from '../../utils/animations';
 
-// Static education entry (not from API — always shown)
-const EDUCATION = {
-  title: 'BSc Computer Science',
-  company: 'Haramaya University',
-  location: 'College of Computing and Informatics, Ethiopia',
-  startDate: 'September 2024',
-  endDate: '2027 (Expected)',
-  type: 'Education',
-  highlights: [
-    'Currently in 4th year of a 4-year BSc program in Computer Science.',
-    'Actively engaged in practical projects beyond the curriculum including web development and IoT.',
-    'Developed strong foundations in algorithms, data structures, databases, and software engineering.',
-    'Languages spoken: Afaan Oromo (Native), Amharic (Fluent), English (Intermediate).',
-  ],
-};
-
 const TYPE_COLORS = {
-  Internship: '#3b82f6',
-  Education:  '#8b5cf6',
+  Internship:  '#3b82f6',
+  Education:   '#8b5cf6',
   'Full-time': '#10b981',
-  Freelance:  '#f97316',
+  Freelance:   '#f97316',
   'Part-time': '#f59e0b',
 };
 
-function TimelineItem({ item, index, isLast }) {
+function mapEducationToTimeline(edu) {
+  const title = edu.department ? `${edu.degree} — ${edu.department}` : edu.degree;
+  const endDate = edu.graduationYear
+    ? edu.graduationYear
+    : edu.status === 'completed'
+    ? 'Completed'
+    : 'Present';
+  const highlights = edu.description
+    ? edu.description.split(/\n+/).map((line) => line.trim()).filter(Boolean)
+    : [];
+
+  return {
+    _id:        edu._id,
+    title,
+    company:    edu.institution,
+    location:   edu.location,
+    focus:      edu.academicLevel,
+    startDate:  edu.startYear,
+    endDate,
+    type:       'Education',
+    highlights,
+  };
+}
+
+function TimelineItem({ item, isLast }) {
   const color = TYPE_COLORS[item.type] || 'var(--color-primary)';
 
   return (
@@ -65,7 +73,7 @@ function TimelineItem({ item, index, isLast }) {
             <h3 className="font-heading font-bold text-lg" style={{ color: 'var(--color-text)' }}>
               {item.title}
             </h3>
-            <p className="font-medium" style={{ color: color }}>
+            <p className="font-medium" style={{ color }}>
               {item.company}
             </p>
             {item.location && (
@@ -75,7 +83,7 @@ function TimelineItem({ item, index, isLast }) {
             )}
             {item.focus && (
               <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
-                Focus: {item.focus}
+                {item.type === 'Education' ? `Level: ${item.focus}` : `Focus: ${item.focus}`}
               </p>
             )}
           </div>
@@ -112,16 +120,16 @@ export default function Experience() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchExperience().then(({ data }) => {
-      setItems(data || []);
+    Promise.all([fetchExperience(), fetchEducation()]).then(([expRes, eduRes]) => {
+      const expItems = expRes.data || [];
+      const eduItems = (eduRes.data || [])
+        .filter((e) => e.published !== false)
+        .map(mapEducationToTimeline);
+
+      setItems([...expItems, ...eduItems]);
       setLoading(false);
     });
   }, []);
-
-  const allItems = [
-    ...items,
-    { ...EDUCATION, _id: 'edu-static', order: 99 },
-  ];
 
   return (
     <SectionWrapper id="experience" ariaLabel="Experience and Education">
@@ -143,12 +151,11 @@ export default function Experience() {
           role="list"
           aria-label="Experience timeline"
         >
-          {allItems.map((item, i) => (
+          {items.map((item, i) => (
             <TimelineItem
               key={item._id}
               item={item}
-              index={i}
-              isLast={i === allItems.length - 1}
+              isLast={i === items.length - 1}
             />
           ))}
         </motion.div>

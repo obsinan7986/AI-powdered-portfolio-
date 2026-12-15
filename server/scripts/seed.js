@@ -13,9 +13,11 @@ import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 
-import Project    from '../models/Project.js';
-import Experience from '../models/Experience.js';
-import Skill      from '../models/Skill.js';
+import Project      from '../models/Project.js';
+import Experience   from '../models/Experience.js';
+import Skill        from '../models/Skill.js';
+import Education    from '../models/Education.js';
+import Certificate  from '../models/Certificate.js';
 import Admin        from '../models/Admin.js';
 import AdminSession from '../models/AdminSession.js';
 import Profile      from '../models/Profile.js';
@@ -71,6 +73,8 @@ async function seed() {
     Project.deleteMany({}),
     Experience.deleteMany({}),
     Skill.deleteMany({}),
+    Education.deleteMany({}),
+    Certificate.deleteMany({}),
     Admin.deleteMany({}),
     AdminSession.deleteMany({}),
     Profile.deleteMany({}),
@@ -95,6 +99,18 @@ async function seed() {
   const skillDocs = buildSkills(data.skills);
   const skills = await Skill.insertMany(skillDocs);
   console.log(`   ✅  Inserted ${skills.length} skills`);
+
+  /* Seed Education */
+  if (Array.isArray(data.education) && data.education.length > 0) {
+    const edu = await Education.insertMany(data.education.map((e, i) => ({ ...e, order: e.order ?? i })));
+    console.log(`   ✅  Inserted ${edu.length} education entries`);
+  }
+
+  /* Seed Certificates */
+  if (Array.isArray(data.certificates) && data.certificates.length > 0) {
+    const certs = await Certificate.insertMany(data.certificates.map((c, i) => ({ ...c, order: c.order ?? i })));
+    console.log(`   ✅  Inserted ${certs.length} certificates`);
+  }
 
   /* Seed Admin */
   const adminEmail    = process.env.ADMIN_EMAIL;

@@ -21,13 +21,71 @@
   },
   "education": [
     {
-      "degree": "BSc Computer Science",
       "institution": "Haramaya University",
-      "faculty": "College of Computing and Informatics",
-      "startYear": 2024,
-      "endYear": 2027,
-      "status": "In Progress",
-      "year": "4th Year"
+      "degree": "Bachelor of Science (B.Sc.)",
+      "department": "Computer Science",
+      "academicLevel": "Third-Year Student",
+      "location": "College of Computing and Informatics, Ethiopia",
+      "startYear": "2024",
+      "graduationYear": "2026/2027 G.C. (2019 E.C.)",
+      "description": "Pursuing a Bachelor of Science in Computer Science with a strong foundation in algorithms, data structures, databases, and full-stack software engineering.",
+      "status": "current",
+      "published": true,
+      "order": 0
+    }
+  ],
+  "certificates": [
+    {
+      "title": "Competitive Programming using Python",
+      "subtitle": "15-Day Online Course",
+      "issuer": "HUCISA",
+      "orgDetails": "Haramaya University — College of Computing and Informatics",
+      "issueDate": "April 26, 2025",
+      "description": "Completed an intensive 15-day competitive programming course focused on Python problem-solving and algorithmic thinking.",
+      "emoji": "🏆",
+      "color": "#8b5cf6",
+      "verifyUrl": "",
+      "published": true,
+      "order": 0
+    },
+    {
+      "title": "Data Analysis Fundamentals",
+      "subtitle": "Nanodegree Program Completion",
+      "issuer": "Udacity",
+      "orgDetails": "Part of Accenture",
+      "issueDate": "August 22, 2025",
+      "description": "Completed Udacity's Data Analysis Fundamentals Nanodegree covering data wrangling, visualization, and analytical workflows.",
+      "emoji": "📊",
+      "color": "#3b82f6",
+      "verifyUrl": "https://www.udacity.com/certificate/e/a7a2f5c4-7ed5-11f0-bde2-23cc3de06561",
+      "published": true,
+      "order": 1
+    },
+    {
+      "title": "CE102: SS5 — How to Evaluate Resources",
+      "subtitle": "Verified Certificate of Achievement",
+      "issuer": "e-SHE",
+      "orgDetails": "Ministry of Education, Ethiopia",
+      "issueDate": "2025",
+      "description": "Verified achievement in digital literacy and academic resource evaluation under the Ministry of Education e-SHE program.",
+      "emoji": "🎓",
+      "color": "#10b981",
+      "verifyUrl": "",
+      "published": true,
+      "order": 2
+    },
+    {
+      "title": "Internship Completion Certificate",
+      "subtitle": "Full-Stack Developer Intern",
+      "issuer": "OICT",
+      "orgDetails": "OICT Training & Consultancy Solutions PLC",
+      "issueDate": "August 2026",
+      "description": "Awarded upon successful completion of the Full-Stack Developer internship building REST APIs and MERN applications.",
+      "emoji": "💼",
+      "color": "#f97316",
+      "verifyUrl": "",
+      "published": true,
+      "order": 3
     }
   ],
   "experience": [

@@ -62,7 +62,7 @@ const QUICK_ACTIONS = [
     to: '/admin/certificates',
     icon: Upload,
     primary: false,
-    ready: false,
+    ready: true,
   },
   {
     label: 'Update CV',

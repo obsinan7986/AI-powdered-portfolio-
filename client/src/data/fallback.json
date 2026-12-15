@@ -25,6 +25,76 @@
       { "name": "English", "level": "Intermediate" }
     ]
   },
+  "education": [
+    {
+      "_id": "local-edu-1",
+      "institution": "Haramaya University",
+      "degree": "Bachelor of Science (B.Sc.)",
+      "department": "Computer Science",
+      "academicLevel": "Third-Year Student",
+      "location": "College of Computing and Informatics, Ethiopia",
+      "startYear": "2024",
+      "graduationYear": "2026/2027 G.C. (2019 E.C.)",
+      "description": "Pursuing a Bachelor of Science in Computer Science with a strong foundation in algorithms, data structures, databases, and full-stack software engineering.",
+      "status": "current",
+      "published": true,
+      "order": 0
+    }
+  ],
+  "certificates": [
+    {
+      "_id": "local-cert-1",
+      "title": "Competitive Programming using Python",
+      "subtitle": "15-Day Online Course",
+      "issuer": "HUCISA",
+      "orgDetails": "Haramaya University — College of Computing and Informatics",
+      "issueDate": "April 26, 2025",
+      "emoji": "🏆",
+      "color": "#8b5cf6",
+      "verifyUrl": "",
+      "fileType": "none",
+      "published": true
+    },
+    {
+      "_id": "local-cert-2",
+      "title": "Data Analysis Fundamentals",
+      "subtitle": "Nanodegree Program Completion",
+      "issuer": "Udacity",
+      "orgDetails": "Part of Accenture",
+      "issueDate": "August 22, 2025",
+      "emoji": "📊",
+      "color": "#3b82f6",
+      "verifyUrl": "https://www.udacity.com/certificate/e/a7a2f5c4-7ed5-11f0-bde2-23cc3de06561",
+      "fileType": "none",
+      "published": true
+    },
+    {
+      "_id": "local-cert-3",
+      "title": "CE102: SS5 — How to Evaluate Resources",
+      "subtitle": "Verified Certificate of Achievement",
+      "issuer": "e-SHE",
+      "orgDetails": "Ministry of Education, Ethiopia",
+      "issueDate": "2025",
+      "emoji": "🎓",
+      "color": "#10b981",
+      "verifyUrl": "",
+      "fileType": "none",
+      "published": true
+    },
+    {
+      "_id": "local-cert-4",
+      "title": "Internship Completion Certificate",
+      "subtitle": "Full-Stack Developer Intern",
+      "issuer": "OICT",
+      "orgDetails": "OICT Training & Consultancy Solutions PLC",
+      "issueDate": "August 2026",
+      "emoji": "💼",
+      "color": "#f97316",
+      "verifyUrl": "",
+      "fileType": "none",
+      "published": true
+    }
+  ],
   "projects": [
     {
       "_id": "local-1",
